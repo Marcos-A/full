@@ -46,6 +46,10 @@ The Mac checks passed on the M4 with build `aec2d8d`.
 ## Improvements to consider
 
 - [ ] Proposed next: in a CSV table, Cmd/Ctrl+Enter puts what's typed into every selected cell, as Excel's Ctrl+Enter does, instead of only the active one. It pairs with picking separate cells from v0.4.0: type a value, press Cmd/Ctrl+Enter, and every picked block gets it, as one undo step. Editing a cell starts in `beginEdit` and ends in `commitEdit` in [CsvGrid.tsx](src/ui/CsvGrid.tsx), and the selected blocks are `allRects`, or the main selection alone. Check that Cmd+Enter is free on the Mac and in browsers, and add the shortcut to [shortcuts.ts](src/ui/shortcuts.ts) and both READMEs.
+- [ ] Open `.tsv` and `.tab` (tab-separated) and `.psv` (pipe-separated) files as tables. The parser already detects tab and pipe ([csv.ts](src/core/csv.ts)), but only `.csv` maps to a table in [fileTypes.ts](src/core/fileTypes.ts). Saving keeps the file's delimiter, and a new file of each type starts with its own.
+- [ ] Consider: offer "Show as table" for a `.txt` file that looks tab-delimited, as Excel's "Text (Tab delimited)" saves as `.txt`. Needs a rule for when to offer it and a way to switch back.
+- [ ] Sort a CSV table by a column, with a choice to leave the header row in place or sort it along with the rest.
+- [ ] Colour `.jsonc`, `.geojson` and `.webmanifest` files as JSON: add them to the `json` line in [syntax.ts](src/doc/syntax.ts). Leave `.json5` out, as its comments and unquoted keys would colour oddly. The README lists languages rather than extensions, so it needs no change.
 - [ ] Consider: title each Mac window after its file in front, as every window is called "full" in the Window menu now.
 - [ ] Consider: a more vibrant syntax highlighting theme, in the vein of Sublime Text's. The app is mostly for reading and analysing the contents of code files, not for coding for long hours, so stronger colours suit it better than a muted theme. The highlighting is set up in [SourcePane.ts](src/doc/SourcePane.ts).
 
