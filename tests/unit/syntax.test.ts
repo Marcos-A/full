@@ -5,7 +5,8 @@ describe('grammars by file name', () => {
   it.each([
     ['a.py', 'python'], ['A.PY', 'python'], ['a.c', 'cpp'], ['a.h', 'cpp'], ['a.hpp', 'cpp'], ['a.java', 'java'],
     ['a.rs', 'rust'], ['a.go', 'go'], ['a.php', 'php'], ['a.json', 'json'], ['a.yml', 'yaml'], ['a.svg', 'xml'],
-    ['a.sh', 'shell'], ['types.d.ts', 'typescript'],
+    ['a.sh', 'shell'], ['types.d.ts', 'typescript'], ['tsconfig.jsonc', 'json'], ['map.geojson', 'json'],
+    ['site.webmanifest', 'json'],
   ])('%s is %s', async (name, language) => {
     expect((await loadGrammar(name))?.name).toBe(language);
     expect(loadedGrammar(name)?.name).toBe(language);
@@ -15,7 +16,7 @@ describe('grammars by file name', () => {
     for (const name of ['a.js', 'a.html', 'a.css', 'a.ts', 'a.jsx', 'a.tsx']) expect(loadedGrammar(name)).not.toBeNull();
   });
 
-  it.each(['a.txt', 'a.md', 'a.csv', 'notes', 'notes.', '.py', 'a.constructor', 'a.__proto__'])('%s has none', async (name) => {
+  it.each(['a.txt', 'a.md', 'a.csv', 'a.json5', 'notes', 'notes.', '.py', 'a.constructor', 'a.__proto__'])('%s has none', async (name) => {
     expect(loadedGrammar(name)).toBeNull();
     expect(await loadGrammar(name)).toBeNull();
   });

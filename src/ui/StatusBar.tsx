@@ -56,6 +56,16 @@ export function StatusBar() {
             </button>
           )}
           {counts && <span data-testid="status-counts">{counts}</span>}
+          {doc.kind === 'text' && doc.tableCandidate && (
+            <button className="status-item" data-testid="status-show-table" onClick={() => void ws.showAsTable(doc)}>
+              {S.showAsTable}
+            </button>
+          )}
+          {doc.shownAsTable && (
+            <button className="status-item" data-testid="status-show-text" onClick={() => void ws.showAsText(doc)}>
+              {S.showAsText}
+            </button>
+          )}
           {doc.lineEnding === 'mixed' && (
             <span className="status-warning" data-testid="status-mixed">
               {S.mixedNotice}

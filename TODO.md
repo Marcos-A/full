@@ -43,14 +43,18 @@ The Mac checks passed on the M4 with build `aec2d8d`.
 - Check on the M4: that it uses the `@media print` styles; whether `beforeprint` and `afterprint` fire (if not, build `#print-root` before calling `print_page` and remove it when the call resolves, after finding out whether it resolves when the dialog opens or when it closes); that the PDF button's "Save as PDF" suggests the right name; and light and dark.
 - Once that passes, set `canPrint` to true in `desktopHost`, add `export-pdf` to both menu lists, and record the results in the [audit](docs/desktop/repository-audit.md).
 
+## Still to check on the Mac, from branch `table-improvements`
+
+Cmd/Ctrl+Enter filling the selection, `.tsv`, `.tab` and `.psv` tables, "Show as table" for tab-delimited `.txt` files, sorting by a column, `.jsonc`, `.geojson` and `.webmanifest` in colour, and window titles. The web side passes the unit and end-to-end tests; these need the M4 with a `mac-<commit>` build.
+
+- [ ] Cmd+Enter in a cell being edited fills every selected cell on the US and Spanish keyboards, and no menu item takes it.
+- [ ] Finder offers full under Open With for `.tsv`, `.tab` and `.psv` files without making it their default (CI's `mac-check-file-types.swift` covers the offer), and they open as tables with tabs or pipes.
+- [ ] A new CSV file saved through the save panel as `x.tsv` is written with tabs.
+- [ ] Table › Sort by Column, A to Z and Z to A are enabled in a table, disabled elsewhere, and in Catalan too.
+- [ ] Each window's title bar and the Window menu show the name of the file in front, follow tab switches, renames by Save As, and show "full" with no file open.
+
 ## Improvements to consider
 
-- [ ] Proposed next: in a CSV table, Cmd/Ctrl+Enter puts what's typed into every selected cell, as Excel's Ctrl+Enter does, instead of only the active one. It pairs with picking separate cells from v0.4.0: type a value, press Cmd/Ctrl+Enter, and every picked block gets it, as one undo step. Editing a cell starts in `beginEdit` and ends in `commitEdit` in [CsvGrid.tsx](src/ui/CsvGrid.tsx), and the selected blocks are `allRects`, or the main selection alone. Check that Cmd+Enter is free on the Mac and in browsers, and add the shortcut to [shortcuts.ts](src/ui/shortcuts.ts) and both READMEs.
-- [ ] Open `.tsv` and `.tab` (tab-separated) and `.psv` (pipe-separated) files as tables. The parser already detects tab and pipe ([csv.ts](src/core/csv.ts)), but only `.csv` maps to a table in [fileTypes.ts](src/core/fileTypes.ts). Saving keeps the file's delimiter, and a new file of each type starts with its own.
-- [ ] Consider: offer "Show as table" for a `.txt` file that looks tab-delimited, as Excel's "Text (Tab delimited)" saves as `.txt`. Needs a rule for when to offer it and a way to switch back.
-- [ ] Sort a CSV table by a column, with a choice to leave the header row in place or sort it along with the rest.
-- [ ] Colour `.jsonc`, `.geojson` and `.webmanifest` files as JSON: add them to the `json` line in [syntax.ts](src/doc/syntax.ts). Leave `.json5` out, as its comments and unquoted keys would colour oddly. The README lists languages rather than extensions, so it needs no change.
-- [ ] Consider: title each Mac window after its file in front, as every window is called "full" in the Window menu now.
 - [ ] Consider: a more vibrant syntax highlighting theme, in the vein of Sublime Text's. The app is mostly for reading and analysing the contents of code files, not for coding for long hours, so stronger colours suit it better than a muted theme. The highlighting is set up in [SourcePane.ts](src/doc/SourcePane.ts).
 
 ## Not desktop

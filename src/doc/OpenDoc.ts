@@ -1,8 +1,8 @@
-import { parseCsv } from '../core/csv';
+import { looksTabDelimited, parseCsv } from '../core/csv';
 import { CsvModel } from '../core/csvModel';
 import { ParsedCsv, parseCsvFile } from '../core/csvParse';
 import { decodeAs, detectAndDecode, EncodingName } from '../core/encoding';
-import { isHtmlName, type DocKind } from '../core/fileTypes';
+import { delimiterForName, isHtmlName, kindFromName, type DocKind } from '../core/fileTypes';
 import { detectLineEndings, eolString, fromEditorText, LineEnding, PureEnding, toEditorText } from '../core/lineEndings';
 import { joinRenderedMarkdown, splitFrontMatter } from '../core/markdownParts';
 import { SYNTAX_WAIT_MS } from '../config';
@@ -81,6 +81,8 @@ export class OpenDoc {
   private syntaxRequest = 0;
 
   csv: CsvModel | null = null;
+  /** A .txt that opened looking tab-delimited, as Excel's "Text (Tab delimited)" saves, so it can be shown as a table. */
+  tableCandidate = false;
   csvMode: 'grid' | 'raw' = 'grid';
   csvErrorLine: number | null = null;
   headerRow = true;
@@ -124,10 +126,11 @@ export class OpenDoc {
 
   static async create(init: OpenDocInit): Promise<OpenDoc> {
     const doc = new OpenDoc(init);
-    if (init.kind === 'csv') await doc.loadCsv(init.currentText, init.delimiter);
+    if (init.kind === 'csv') await doc.loadCsv(init.currentText, init.delimiter ?? delimiterForName(init.name) ?? undefined);
     else {
       if (init.kind === 'text') await waitForGrammar(init.name, SYNTAX_WAIT_MS);
       doc.createSourcePane(init.currentText);
+      doc.tableCandidate = kindFromName(init.name) === 'text' && looksTabDelimited(init.currentText);
     }
     doc.dirty = doc.currentText() !== doc.lastSavedText;
     return doc;
@@ -447,6 +450,35 @@ export class OpenDoc {
     return true;
   }
 
+  /**
+   * Sorts the rows by one column. A header row on screen stays where it is; with it off, the first
+   * row sorts with the rest. Returns whether the order changed.
+   */
+  async sortByColumn(column: number, descending: boolean, language?: string): Promise<boolean> {
+    if (this.kind !== 'csv' || this.csvMode !== 'grid') return false;
+    const csv = this.csv!;
+    const version = csv.contentVersion;
+    const { sortOrder } = await import('../core/csvSort');
+    // The table may have changed, or gone to raw view, while the sorting code loaded.
+    if (this.closed || this.csvMode !== 'grid' || this.csv !== csv || csv.contentVersion !== version) return false;
+    const start = this.headerRow ? 1 : 0;
+    const values = csv.rows.slice(start).map((_, i) => csv.value(start + i, column) ?? '');
+    if (!csv.reorderRows(start, sortOrder(values, descending, csv.delimiter, language))) return false;
+    this.gridEdited();
+    return true;
+  }
+
+  /**
+   * Writes the same table with another delimiter, as a new table saved as .tsv or .psv does. The
+   * text changes, so the undo history goes, as it does with setDelimiter.
+   */
+  convertDelimiter(delimiter: string): void {
+    if (this.kind !== 'csv' || this.csvMode !== 'grid' || this.csv!.delimiter === delimiter) return;
+    this.csv!.convertTo(delimiter);
+    this.contentChanged();
+    this.onUiChange();
+  }
+
   // ---- Undo, revert, reopen ----
 
   undo(): void {
@@ -518,11 +550,16 @@ export class OpenDoc {
     await this.reopenAs(detectAndDecode(new Uint8Array(bytes)).encoding);
   }
 
-  /** Shows the same text as another type. The kind only changes once its editor is ready. */
-  async adoptKind(kind: DocKind): Promise<void> {
+  /**
+   * Shows the same text as another type. The kind only changes once its editor is ready. With
+   * `strict`, text that can't be read as a table stays as it is, and the result says so.
+   */
+  async adoptKind(kind: DocKind, options: { delimiter?: string; strict?: boolean } = {}): Promise<boolean> {
     const text = this.currentText();
-    const parsed = kind === 'csv' ? await parseCsvFile(text) : null;
-    if (this.closed || this.currentText() !== text) return;
+    const delimiter = options.delimiter ?? delimiterForName(this.name) ?? undefined;
+    const parsed = kind === 'csv' ? await parseCsvFile(text, delimiter) : null;
+    if (this.closed || this.currentText() !== text) return false;
+    if (options.strict && parsed?.error) return false;
     this.kind = kind;
     if (kind === 'markdown') this.viewMode = 'split';
     this.source?.destroy();
@@ -531,6 +568,24 @@ export class OpenDoc {
     else this.createSourcePane(text);
     this.onUiChange();
     this.onContentChange();
+    return true;
+  }
+
+  /** A text file shown as a table, which "Show as text" turns back. */
+  get shownAsTable(): boolean {
+    return this.kind === 'csv' && kindFromName(this.name) === 'text';
+  }
+
+  /** Returns false if the text can't be read as a tab-delimited table, and then nothing changes. */
+  showAsTable(): Promise<boolean> {
+    return this.adoptKind('csv', { delimiter: '\t', strict: true });
+  }
+
+  async showAsText(): Promise<void> {
+    if (!this.shownAsTable) return;
+    this.gridFind = null;
+    this.gridMatches = null;
+    if (await this.adoptKind('text')) this.tableCandidate = true;
   }
 
   /** The file on disk now matches these bytes and this text. */

@@ -1,4 +1,5 @@
 import { expect, Locator, Page, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { cell, downloadSaved, expectClean, expectDirty, open, runCommand, settle, source, sourceText, useDownloads } from './helpers';
 
 test.beforeEach(async ({ page }) => {
@@ -840,4 +841,123 @@ test('text inserted without a composition starts editing the selected cell', asy
   await expect(page.getByTestId('cell-editor')).toHaveValue('🙂');
   await page.keyboard.press('Enter');
   await expect(cell(page, 0, 0)).toHaveText('🙂');
+});
+
+test.describe('Cmd/Ctrl+Enter fills the selection', () => {
+  const TABLE = 'a;b;c;d\n1;2;3;4\n5;6;7;8\n9;10;11;12\n';
+
+  test('what is typed goes into every picked cell, as one undo step, and the selection stays @cross', async ({ page }) => {
+    await open(page, { name: 'a.csv', bytes: TABLE });
+    await cell(page, 1, 0).click();
+    await cell(page, 2, 2).click({ modifiers: ['ControlOrMeta'] });
+    await cell(page, 3, 2).click({ modifiers: ['Shift'] });
+    await page.keyboard.type('x');
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await expect(page.locator('.grid-editor')).toHaveCount(0);
+    await expect(cell(page, 3, 2)).toHaveClass(/active/);
+    await expect(cell(page, 1, 0)).toHaveClass(/in-range/);
+    expect((await downloadSaved(page, true)).toString()).toBe('a;b;c;d\nx;2;3;4\n5;6;x;8\n9;10;x;12\n');
+    await page.getByTestId('grid').focus();
+    await page.keyboard.press('ControlOrMeta+Z');
+    expect((await downloadSaved(page, true)).toString()).toBe(TABLE);
+  });
+
+  test('a plain range is filled too, and Enter alone still fills only the active cell @cross', async ({ page }) => {
+    await open(page, { name: 'a.csv', bytes: TABLE });
+    await cell(page, 1, 1).click();
+    await cell(page, 2, 2).click({ modifiers: ['Shift'] });
+    await page.keyboard.press('F2');
+    await page.locator('.grid-editor').fill('y');
+    await page.keyboard.press('ControlOrMeta+Enter');
+    expect((await downloadSaved(page, true)).toString()).toBe('a;b;c;d\n1;y;y;4\n5;y;y;8\n9;10;11;12\n');
+    await page.getByTestId('grid').focus();
+    await page.keyboard.type('z');
+    await page.keyboard.press('Enter');
+    expect((await downloadSaved(page, true)).toString()).toBe('a;b;c;d\n1;y;y;4\n5;y;z;8\n9;10;11;12\n');
+  });
+});
+
+test.describe('tab- and pipe-separated files', () => {
+  test('.tsv and .psv open as tables with their own delimiter, and save unchanged @cross', async ({ page }) => {
+    await open(page, { name: 'a.tsv', bytes: 'a,b\tc\n1;2\t3\n' });
+    await expect(page.getByTestId('status-delimiter')).toHaveText('tab');
+    await expect(cell(page, 0, 0)).toHaveText('a,b');
+    await expect(cell(page, 1, 1)).toHaveText('3');
+    await open(page, { name: 'b.psv', bytes: 'a,b|c\n1\t2|3\n' });
+    await expect(page.getByTestId('status-delimiter')).toHaveText('pipe');
+    await expect(cell(page, 1, 0)).toHaveText('1\t2');
+    await cell(page, 1, 1).dblclick();
+    await page.locator('.grid-editor').fill('x|y');
+    await page.keyboard.press('Enter');
+    expect((await downloadSaved(page, true)).toString()).toBe('a,b|c\n1\t2|"x|y"\n');
+  });
+
+  test('a new table first saved as .tsv is written with tabs', async ({ page }) => {
+    await page.getByTestId('empty').waitFor();
+    await page.keyboard.press('Alt+C');
+    await cell(page, 0, 0).click();
+    await page.keyboard.type('a,b');
+    await page.keyboard.press('Enter');
+    const downloading = page.waitForEvent('download');
+    await page.keyboard.press('ControlOrMeta+S');
+    await page.getByTestId('dialog').getByRole('textbox').fill('table.tsv');
+    await page.getByTestId('dialog').getByRole('button', { name: 'Download', exact: true }).click();
+    const bytes = readFileSync(await (await downloading).path()).toString();
+    expect(bytes).toMatch(/^\uFEFF"?a,b"?\t\t\r\n\t\t\r\n$/);
+    await expect(page.getByTestId('status-delimiter')).toHaveText('tab');
+    await expect(cell(page, 0, 0)).toHaveText('a,b');
+  });
+});
+
+test.describe('tab-delimited .txt files', () => {
+  test('offer to show as a table, and back as text, without changing the file @cross', async ({ page }) => {
+    await open(page, { name: 'export.txt', bytes: 'Name\tCity\r\nAnna\tVic\r\nPere\t"Sant Cugat"\r\n' });
+    await page.getByTestId('status-show-table').click();
+    await expect(cell(page, 1, 0)).toHaveText('Anna');
+    await expect(cell(page, 2, 1)).toHaveText('Sant Cugat');
+    await expect(page.getByTestId('status-kind')).toHaveText('CSV');
+    await expectClean(page);
+    await page.getByTestId('status-show-text').click();
+    await expect(source(page)).toContainText('Anna');
+    await expect(page.getByTestId('status-show-table')).toBeVisible();
+    await runCommand(page, 'Show as table');
+    await expect(cell(page, 1, 0)).toHaveText('Anna');
+    expect((await downloadSaved(page, true)).toString()).toBe('Name\tCity\r\nAnna\tVic\r\nPere\t"Sant Cugat"\r\n');
+  });
+
+  test('are not offered for prose or for other types', async ({ page }) => {
+    await open(page, { name: 'notes.txt', bytes: 'Dear Anna,\nthanks.\n' });
+    await expect(page.getByTestId('status-show-table')).toHaveCount(0);
+    await open(page, { name: 'script.py', bytes: 'if x:\n\treturn 1\n\treturn 2\n' });
+    await expect(page.getByTestId('status-show-table')).toHaveCount(0);
+  });
+
+  test('that turn out malformed stay as text and say so', async ({ page }) => {
+    await open(page, { name: 'bad.txt', bytes: '"a"x\tb\nc\td\ne\tf\n' });
+    await page.getByTestId('status-show-table').click();
+    await expect(page.getByTestId('notice-error')).toContainText("can't be read as a tab-delimited table");
+    await expect(source(page)).toContainText('"a"x');
+  });
+});
+
+test.describe('sorting by a column', () => {
+  const FILE = 'n;name\r\n10;b\r\n9;"a"\r\n;c\r\n2,5;d';
+
+  test('keeps the header row in place, moves whole rows, and undoes as one step @cross', async ({ page }) => {
+    await open(page, { name: 'a.csv', bytes: FILE });
+    await cell(page, 1, 0).click();
+    await runCommand(page, 'Sort by column, A to Z');
+    expect((await downloadSaved(page, true)).toString()).toBe('n;name\r\n2,5;d\r\n9;"a"\r\n10;b\r\n;c');
+    await page.getByTestId('grid').focus();
+    await page.keyboard.press('ControlOrMeta+Z');
+    expect((await downloadSaved(page, true)).toString()).toBe(FILE);
+  });
+
+  test('sorts the first row with the rest when it is not a header, and from the column letter menu @cross', async ({ page }) => {
+    await open(page, { name: 'a.csv', bytes: FILE });
+    await runCommand(page, 'Toggle first row as header');
+    await page.getByTestId('col-head').nth(1).click({ button: 'right' });
+    await page.getByTestId('head-menu').getByRole('menuitem', { name: 'Sort Z to A' }).click();
+    expect((await downloadSaved(page, true)).toString()).toBe('n;name\r\n2,5;d\r\n;c\r\n10;b\r\n9;"a"');
+  });
 });

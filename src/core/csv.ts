@@ -168,6 +168,23 @@ export function detectDelimiter(text: string): Delimiter {
   return best;
 }
 
+const TABLE_SAMPLE_CHARS = 64 * 1024;
+
+/**
+ * Whether plain text looks like what Excel saves as "Text (Tab delimited)": at least two rows,
+ * nearly all with the same number of tabs, and at least one. Quoted line breaks don't split rows.
+ * Reads only the start of the text, so it costs the same for any size of file.
+ */
+export function looksTabDelimited(text: string): boolean {
+  const counts = countPerRow(text.slice(0, TABLE_SAMPLE_CHARS), '\t');
+  if (counts.length < 2) return false;
+  const frequency = new Map<number, number>();
+  for (const count of counts) if (count > 0) frequency.set(count, (frequency.get(count) ?? 0) + 1);
+  let modeRows = 0;
+  for (const rows of frequency.values()) modeRows = Math.max(modeRows, rows);
+  return modeRows >= 2 && modeRows / counts.length >= 0.9;
+}
+
 export function columnCountOf(rows: readonly CsvRow[]): number {
   let max = 0;
   for (let i = 0; i < rows.length; i++) if (rows[i].fields.length > max) max = rows[i].fields.length;

@@ -111,6 +111,22 @@ pub fn start_script(start: &Start) -> String {
 }
 
 /// Where a window dragged out at this point goes, so that its tab ends up near the pointer.
+/// What a window is called, in its title bar and the Window menu: the name of the file in front,
+/// or the app's name when there's none. A name that long is cut, as the title bar would anyway.
+pub fn title_for(file: &str) -> String {
+    const LONGEST: usize = 200;
+    let name: String = file
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(LONGEST)
+        .collect();
+    if name.trim().is_empty() {
+        "full".to_string()
+    } else {
+        name
+    }
+}
+
 pub fn dropped_at(x: f64, y: f64) -> (f64, f64) {
     (x - 80.0, y - 14.0)
 }
@@ -216,6 +232,15 @@ pub fn open(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_window_is_called_after_its_file_or_else_the_app() {
+        assert_eq!(title_for("notes.md"), "notes.md");
+        assert_eq!(title_for(""), "full");
+        assert_eq!(title_for("  "), "full");
+        assert_eq!(title_for("a\nb.txt"), "ab.txt");
+        assert_eq!(title_for(&"x".repeat(500)).chars().count(), 200);
+    }
 
     #[test]
     fn only_a_session_id_the_page_could_have_made_is_accepted() {

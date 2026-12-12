@@ -76,7 +76,7 @@ function watch(owner: object, key: string, name: string, after?: () => void): vo
 
 let renderedOpen: (() => void) | null = null;
 
-const kindOf = (name: string): 'csv' | 'markdown' | 'text' => (/\.csv$/i.test(name) ? 'csv' : /\.(md|markdown)$/i.test(name) ? 'markdown' : 'text');
+const kindOf = (name: string): 'csv' | 'markdown' | 'text' => (/\.(csv|tsv|tab|psv)$/i.test(name) ? 'csv' : /\.(md|markdown)$/i.test(name) ? 'markdown' : 'text');
 
 export function percentile(sorted: number[], fraction: number): number {
   if (sorted.length === 0) return 0;

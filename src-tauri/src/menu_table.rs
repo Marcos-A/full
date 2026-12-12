@@ -347,6 +347,19 @@ pub const SECTIONS: &[Section] = &[
                 "Mou les columnes a la dreta",
                 None,
             ),
+            Row::Separator,
+            item(
+                "sort-ascending",
+                "Sort by Column, A to Z",
+                "Ordena per columna, de la A a la Z",
+                None,
+            ),
+            item(
+                "sort-descending",
+                "Sort by Column, Z to A",
+                "Ordena per columna, de la Z a la A",
+                None,
+            ),
         ],
     },
     Section {

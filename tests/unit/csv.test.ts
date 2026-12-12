@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectDelimiter, encodeField, fieldValue, parseCsv, serializeCsv } from '../../src/core/csv';
+import { detectDelimiter, encodeField, fieldValue, looksTabDelimited, parseCsv, serializeCsv } from '../../src/core/csv';
+import { sortOrder } from '../../src/core/csvSort';
 import { CsvModel } from '../../src/core/csvModel';
 import { fillSelection, parseTsv, toHtmlTable, toTsv } from '../../src/core/clipboardTable';
 import { joinRects, withoutCell, withoutWholeLine } from '../../src/core/cellRanges';
@@ -517,5 +518,73 @@ describe('separate blocks of cells', () => {
       rect(3, 0, 4, 3),
       rect(2, 1, 2, 1),
     ]);
+  });
+});
+
+describe('tab-delimited text', () => {
+  it.each([
+    ['an Excel export', 'Name\tCity\tAge\nAnna\tVic\t34\nPere\t\t\n'],
+    ['quoted line breaks', 'a\tb\n"one\ntwo"\tc\n'],
+    ['one odd row in many', 'a\tb\n'.repeat(20) + 'trailing note\n'],
+  ])('is %s', (_, text) => {
+    expect(looksTabDelimited(text)).toBe(true);
+  });
+
+  it.each([
+    ['prose', 'Dear Anna,\nThanks for the table.\n'],
+    ['a single row', 'a\tb\tc\n'],
+    ['indented code', '\tif (x) {\n\t\treturn;\n\t}\nx\n'],
+    ['empty', ''],
+  ])('is not %s', (_, text) => {
+    expect(looksTabDelimited(text)).toBe(false);
+  });
+});
+
+describe('converting the delimiter', () => {
+  it('keeps every value, quoting only what needs it now', () => {
+    const csv = model('a;b,c;"x;y"\r\n1\t2;"q""r";\r\n', ';');
+    csv.convertTo('\t');
+    expect(csv.text()).toBe('a\tb,c\t"x;y"\r\n"1\t2"\t"q""r"\t\r\n');
+    expect(csv.delimiter).toBe('\t');
+    expect(csv.canUndo).toBe(false);
+    expect(parseCsv(csv.text(), '\t').rows.map((row) => row.fields.map(fieldValue))).toEqual([
+      ['a', 'b,c', 'x;y'],
+      ['1\t2', 'q"r', ''],
+    ]);
+  });
+});
+
+describe('sorting by a column', () => {
+  const sorted = (values: string[], descending = false, delimiter = ',') =>
+    sortOrder(values, descending, delimiter, 'en').map((i) => values[i]);
+
+  it('puts numbers in numeric order, before text, with empty cells last', () => {
+    expect(sorted(['10', 'b', '', '9', 'A', '-1.5'])).toEqual(['-1.5', '9', '10', 'A', 'b', '']);
+  });
+
+  it('reverses numbers and text, and still leaves empty cells last', () => {
+    expect(sorted(['10', 'b', '', '9', 'A'], true)).toEqual(['b', 'A', '10', '9', '']);
+  });
+
+  it('reads comma decimals in a semicolon file', () => {
+    expect(sorted(['1,5', '10', '1.234,5', '2'], false, ';')).toEqual(['1,5', '2', '10', '1.234,5']);
+  });
+
+  it('orders text ignoring case and accents, with the numbers in it in order', () => {
+    expect(sorted(['item 10', 'Item 2', 'éclair', 'eclair', 'zebra'])).toEqual(['éclair', 'eclair', 'Item 2', 'item 10', 'zebra']);
+  });
+
+  it('keeps tied rows in their order', () => {
+    expect(sortOrder(['b', 'a', 'B', 'a'], false, ',', 'en')).toEqual([1, 3, 0, 2]);
+  });
+
+  it('moves whole rows, keeps line endings in place, and undoes in one step', () => {
+    const csv = model('name;n\r\nb;2\r\na;10\r\nc;1', ';');
+    const values = csv.rows.slice(1).map((_, i) => csv.value(i + 1, 1)!);
+    expect(csv.reorderRows(1, sortOrder(values, false, ';', 'en'))).toBe(true);
+    expect(csv.text()).toBe('name;n\r\nc;1\r\nb;2\r\na;10');
+    csv.undo();
+    expect(csv.text()).toBe('name;n\r\nb;2\r\na;10\r\nc;1');
+    expect(csv.reorderRows(0, [0, 1, 2, 3])).toBe(false);
   });
 });

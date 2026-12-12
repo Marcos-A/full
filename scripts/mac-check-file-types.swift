@@ -61,7 +61,7 @@ func expect(_ condition: Bool, _ message: String) {
     }
 }
 
-for ext in ["md", "markdown", "csv", "txt", "py", "c", "swift", "json", "xml", "html", "log", "tsv"] {
+for ext in ["md", "markdown", "csv", "tsv", "tab", "psv", "txt", "py", "c", "swift", "json", "xml", "html", "log"] {
     let result = handlers(ext)
     print(".\(ext): offered \(result.offered), default app \(result.defaultApp), type \(typeOf(ext))")
     if !result.offered, let type = try? sample(ext).resourceValues(forKeys: [.contentTypeKey]).contentType {

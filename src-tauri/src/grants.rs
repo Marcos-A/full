@@ -22,7 +22,7 @@ use std::sync::Mutex;
 
 /// The same types as SUPPORTED_EXTENSIONS in src/core/fileTypes.ts. file-type-cases.txt holds both
 /// to the same cases.
-pub const EXTENSIONS: [&str; 4] = ["csv", "md", "markdown", "txt"];
+pub const EXTENSIONS: [&str; 7] = ["csv", "tsv", "tab", "psv", "md", "markdown", "txt"];
 
 fn is_supported(name: &str) -> bool {
     let lower = name.to_lowercase();

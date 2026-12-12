@@ -67,6 +67,8 @@ type Axis = 'row' | 'column';
 
 interface HeadMenu {
   axis: Axis;
+  /** The row or column whose head opened it: what sorting goes by. */
+  index: number;
   x: number;
   y: number;
 }
@@ -615,14 +617,41 @@ export function CsvGrid({ doc }: { doc: OpenDoc }) {
     [colCount, csv, rowCount, scrollToCell],
   );
 
+  /**
+   * Excel's Ctrl+Enter: the value goes into every selected cell, as one undo step. That's each
+   * separate block, each separate whole row or column, or else the selection itself.
+   */
+  const fillSelected = useCallback(
+    (value: string) => {
+      const lineRects = (axis: Axis): CellRect[] =>
+        selectedLines(axis).map((line) =>
+          axis === 'row'
+            ? { top: line.from, bottom: line.to, left: 0, right: colCount - 1 }
+            : { top: 0, bottom: rowCount - 1, left: line.from, right: line.to },
+        );
+      const rects = allRects ? distinctRects(allRects) : lineExtras ? lineRects(lineExtras.axis) : [mainRect];
+      csv.transaction(() => {
+        for (const rect of rects) {
+          const width = rect.right - rect.left + 1;
+          const values = Array.from({ length: rect.bottom - rect.top + 1 }, () => new Array<string>(width).fill(value));
+          csv.setRange(rect.top, rect.left, values);
+        }
+      });
+      doc.gridEdited();
+    },
+    [allRects, colCount, csv, doc, lineExtras, mainRect, rowCount, selectedLines],
+  );
+
   const commitEdit = useCallback(
-    (value: string, move?: { rows: number; cols: number }) => {
+    (value: string, move?: { rows: number; cols: number }, fill = false) => {
       if (!editing) return;
       const { row, col } = editing;
       setEditing(null);
       const before = csv.value(row, col);
       const original = before === null ? '' : before.replace(/\r\n?/g, '\n');
-      if (value !== original) {
+      if (fill) {
+        fillSelected(value);
+      } else if (value !== original) {
         csv.setCell(row, col, value);
         doc.gridEdited();
       }
@@ -634,7 +663,7 @@ export function CsvGrid({ doc }: { doc: OpenDoc }) {
         requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
       }
     },
-    [csv, doc, editing, moveTo],
+    [csv, doc, editing, fillSelected, moveTo],
   );
 
   const onKeyDown = (event: React.KeyboardEvent) => {
@@ -922,10 +951,11 @@ export function CsvGrid({ doc }: { doc: OpenDoc }) {
     return false;
   };
 
-  const openHeadMenu = (axis: Axis, target: HTMLElement) => {
+  const openHeadMenu = (axis: Axis, index: number, target: HTMLElement) => {
     const box = target.getBoundingClientRect();
     setMenu({
       axis,
+      index,
       x: Math.min(axis === 'row' ? box.right + 2 : box.left, window.innerWidth - 268),
       y: Math.min(axis === 'row' ? box.top : box.bottom + 2, window.innerHeight - 240),
     });
@@ -1021,7 +1051,7 @@ export function CsvGrid({ doc }: { doc: OpenDoc }) {
         selectHead(axis, index, index);
       }
       // The head can be gone by now if the table scrolled, so check before measuring it.
-      if (!moved && tap && head.isConnected) openHeadMenu(axis, head);
+      if (!moved && tap && head.isConnected) openHeadMenu(axis, index, head);
     };
     const onEscape = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -1039,7 +1069,7 @@ export function CsvGrid({ doc }: { doc: OpenDoc }) {
     event.preventDefault();
     if (!isHeadSelected(axis, index)) selectHead(axis, index, index);
     inputRef.current?.focus({ preventScroll: true });
-    openHeadMenu(axis, event.currentTarget);
+    openHeadMenu(axis, index, event.currentTarget);
   };
 
   useEffect(() => {
@@ -1345,6 +1375,12 @@ export function CsvGrid({ doc }: { doc: OpenDoc }) {
             <button role="menuitem" onClick={() => closeMenuThen(() => insertColumn('left'))}>{S.insertColumnsLeft(menuCount)}</button>
             <button role="menuitem" onClick={() => closeMenuThen(() => insertColumn('right'))}>{S.insertColumnsRight(menuCount)}</button>
             <button role="menuitem" className="separated" onClick={() => closeMenuThen(deleteColumns)}>{S.deleteColumnCount(menuCount)}</button>
+            <button role="menuitem" className="separated" onClick={() => closeMenuThen(() => void doc.sortByColumn(menu.index, false))}>
+              {S.sortColumnAscending}
+            </button>
+            <button role="menuitem" onClick={() => closeMenuThen(() => void doc.sortByColumn(menu.index, true))}>
+              {S.sortColumnDescending}
+            </button>
           </>
         )}
         <button role="menuitem" className="separated" onClick={() => closeMenuThen(() => fitLines(menu.axis, menuLines))}>
@@ -1386,7 +1422,7 @@ function CellEditor(props: {
   top: number;
   left: number;
   width: number;
-  onCommit: (value: string, move?: { rows: number; cols: number }) => void;
+  onCommit: (value: string, move?: { rows: number; cols: number }, fill?: boolean) => void;
   onCancel: () => void;
 }) {
   const { editing, onCommit, onCancel } = props;
@@ -1399,17 +1435,21 @@ function CellEditor(props: {
     el.setSelectionRange(el.value.length, el.value.length);
   }, []);
 
-  const commit = (move?: { rows: number; cols: number }) => {
+  const commit = (move?: { rows: number; cols: number }, fill = false) => {
     if (finished.current) return;
     finished.current = true;
-    onCommit(ref.current!.value, move);
+    onCommit(ref.current!.value, move, fill);
   };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     event.stopPropagation();
     const { key, shiftKey: shift } = event;
     if (event.nativeEvent.isComposing) return;
-    if (key === 'Enter' && !shift && !event.altKey) {
+    if (key === 'Enter' && (isMac ? event.metaKey : event.ctrlKey) && !shift && !event.altKey) {
+      // Into every selected cell, and the selection stays, as in Excel.
+      event.preventDefault();
+      commit(undefined, true);
+    } else if (key === 'Enter' && !shift && !event.altKey) {
       event.preventDefault();
       commit({ rows: 1, cols: 0 });
     } else if (key === 'Enter' && event.altKey) {

@@ -280,7 +280,7 @@ describe('native files', () => {
   });
 
   it('Rust knows the same extensions as the frontend', () => {
-    const listed = text('src-tauri/src/grants.rs').match(/EXTENSIONS: \[&str; 4\] = \[([^\]]*)\]/)![1];
+    const listed = text('src-tauri/src/grants.rs').match(/EXTENSIONS: \[&str; \d+\] = \[([^\]]*)\]/)![1];
     expect([...listed.matchAll(/"(\w+)"/g)].map((match) => `.${match[1]}`)).toEqual(SUPPORTED_EXTENSIONS);
   });
 

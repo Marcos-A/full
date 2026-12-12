@@ -1,3 +1,4 @@
+import { APP_NAME } from '../config';
 import { ws } from '../doc/workspace';
 import { language } from '../strings';
 import { buildCommands, runCommand } from '../ui/commands';
@@ -8,7 +9,7 @@ export const MENU_COMMANDS = [
   'undo', 'redo', 'select-all', 'find', 'find-replace',
   'view-split', 'view-source', 'view-rendered', 'view-grid', 'view-raw', 'wrap', 'line-numbers', 'split-editor', 'toggle-header', 'remote-images', 'format-bar', 'palette',
   'row-above', 'row-below', 'row-delete', 'rows-up', 'rows-down',
-  'column-left', 'column-right', 'column-delete', 'columns-left', 'columns-right',
+  'column-left', 'column-right', 'column-delete', 'columns-left', 'columns-right', 'sort-ascending', 'sort-descending',
   'next-tab', 'previous-tab', 'move-to-new-window', 'zoom-in', 'zoom-out', 'zoom-reset', 'shortcuts',
 ] as const;
 
@@ -53,6 +54,8 @@ export interface MenuState {
   language: string;
   enabled: string[];
   checked: string[];
+  /** The file in front, which names the window in its title bar and the Window menu. */
+  title: string;
 }
 
 function checkedItems(): string[] {
@@ -84,13 +87,14 @@ function viewChecks(doc: NonNullable<typeof ws.active>): string[] {
 
 export function menuState(): MenuState {
   const checked = checkedItems();
-  if (modalOpen()) return { language, enabled: Object.keys(FIELD_EDITS), checked };
+  const title = ws.active?.name ?? APP_NAME;
+  if (modalOpen()) return { language, enabled: Object.keys(FIELD_EDITS), checked, title };
   const available = new Set<string>(buildCommands().map((command) => command.id));
   available.add('palette');
   if (ws.active || ws.paletteQuery !== null) available.add('select-all');
   // The view in use has no command, as switching to it would do nothing, but it stays readable.
   const enabled = MENU_COMMANDS.filter((id) => available.has(id) || checked.includes(id));
-  return { language, enabled, checked };
+  return { language, enabled, checked, title };
 }
 
 /** Tells native code what the menu should show, whenever that changes. */

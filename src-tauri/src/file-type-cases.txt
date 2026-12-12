@@ -5,6 +5,9 @@ supported	notes.MD
 supported	notes.markdown
 supported	table.csv
 supported	Table.CsV
+supported	table.tsv
+supported	table.TAB
+supported	table.psv
 supported	plain.txt
 supported	two.dots.txt
 supported	.md
@@ -14,5 +17,6 @@ refused	notes
 refused	md
 refused	notes.md.exe
 refused	notes.md~
-refused	table.tsv
+refused	table.tsv.bak
+refused	notes.toString
 refused	archive.markdown.zip

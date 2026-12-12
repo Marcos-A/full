@@ -174,6 +174,11 @@ export const SHORTCUTS: Shortcut[] = [
   { group: 'grid', action: { en: 'new line inside a cell', ca: "línia nova dins d'una cel·la" }, keys: 'Alt+Enter' },
   {
     group: 'grid',
+    action: { en: 'put what you typed into every selected cell', ca: 'posa el que has escrit a totes les cel·les seleccionades' },
+    keys: 'Cmd/Ctrl+Enter',
+  },
+  {
+    group: 'grid',
     action: { en: 'select row, column, all', ca: 'selecciona fila, columna, tot' },
     keys: { en: 'Shift+Space, Ctrl+Space, Cmd/Ctrl+A', ca: 'Shift+Espai, Ctrl+Espai, Cmd/Ctrl+A' },
   },

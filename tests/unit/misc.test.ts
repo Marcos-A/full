@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { detectLineEndings, fromEditorText, toEditorText } from '../../src/core/lineEndings';
 import { joinRenderedMarkdown, minimalChange, splitBlocks, splitFrontMatter } from '../../src/core/markdownParts';
 import { classifyImage, classifyLink } from '../../src/core/urls';
-import { hasExtension, kindFromName } from '../../src/core/fileTypes';
+import { delimiterForName, hasExtension, kindFromName } from '../../src/core/fileTypes';
 import { fuzzyScore } from '../../src/core/fuzzy';
 import { selectEvictions } from '../../src/recovery/store';
 import { pickLanguage, S, setLanguage } from '../../src/strings';
@@ -107,9 +107,16 @@ describe('URL safety', () => {
 describe('file types', () => {
   it.each([
     ['a.csv', 'csv'], ['A.CSV', 'csv'], ['a.md', 'markdown'], ['a.MarkDown', 'markdown'],
-    ['a.txt', 'text'], ['A.TXT', 'text'], ['a.xlsx', null], ['txt', null],
+    ['a.txt', 'text'], ['A.TXT', 'text'], ['a.xlsx', null], ['txt', null], ['a.tsv', 'csv'], ['a.TAB', 'csv'],
+    ['a.psv', 'csv'], ['a.toString', null], ['a.constructor', null],
   ])('%s', (name, kind) => {
     expect(kindFromName(name)).toBe(kind);
+  });
+
+  it.each([
+    ['a.tsv', '\t'], ['A.TSV', '\t'], ['a.tab', '\t'], ['a.psv', '|'], ['a.csv', null], ['a.txt', null], ['tsv', null],
+  ])('%s promises the delimiter %j', (name, delimiter) => {
+    expect(delimiterForName(name)).toBe(delimiter);
   });
 
   it.each([

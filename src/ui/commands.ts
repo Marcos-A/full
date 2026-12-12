@@ -200,6 +200,8 @@ export function buildCommands(): Command[] {
         () => doc.setRemoteImages(!doc.remoteImages),
       );
     }
+    if (doc.kind === 'text' && doc.tableCandidate) add('View', 'show-as-table', S.showAsTable, () => void ws.showAsTable(doc));
+    if (doc.shownAsTable) add('View', 'show-as-text', S.showAsText, () => void ws.showAsText(doc));
     if (doc.kind !== 'csv') add('View', 'wrap', S.toggleWrap, () => doc.setWrap(!doc.wrap));
     if (doc.source) add('View', 'split-editor', doc.splitEditor ? S.joinEditor : S.splitEditor, () => doc.toggleSplitEditor(), 'Alt+S');
     if (doc.source) add('View', 'line-numbers', ws.lineNumbers ? S.hideLineNumbers : S.showLineNumbers, () => ws.toggleLineNumbers(), 'Alt+L');
@@ -239,6 +241,8 @@ export function buildCommands(): Command[] {
         add('Table', 'columns-right', S.moveColumnsRight, () => grid.moveColumns(1));
         add('Table', 'fit-rows', S.fitRows, () => grid.fitRows());
         add('Table', 'fit-columns', S.fitColumns, () => grid.fitColumns());
+        add('Table', 'sort-ascending', S.sortAscending, () => void doc.sortByColumn(grid.activeCell().col, false));
+        add('Table', 'sort-descending', S.sortDescending, () => void doc.sortByColumn(grid.activeCell().col, true));
       }
       for (const delimiter of DELIMITERS) {
         const name = S.delimiterNames[delimiter];

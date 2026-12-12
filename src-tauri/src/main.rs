@@ -629,16 +629,25 @@ fn on_menu(app: &AppHandle, id: &str) {
 }
 
 /// A page says which menu items apply to its window right now, and in which language. The menu
-/// shows it while that window is in front. No item's words or shortcut come from the page.
+/// shows it while that window is in front. No item's words or shortcut come from the page. The
+/// page also says which file is in front, which names the window in its title bar and in the
+/// Window menu.
 #[tauri::command]
 fn update_menu(
     window: WebviewWindow,
     language: String,
     enabled: Vec<String>,
     checked: Vec<String>,
+    title: String,
     handles: State<'_, menu::Handles>,
     pages: State<'_, PagesState>,
 ) {
+    let title = windows::title_for(&title);
+    if window.title().ok().as_deref() != Some(title.as_str()) {
+        if let Err(error) = window.set_title(&title) {
+            eprintln!("[full] the window title couldn't be set: {error}");
+        }
+    }
     let label = window.label();
     handles.remember(
         label,

@@ -474,10 +474,40 @@ export class CsvModel {
     return target < c0 ? target : target - (c1 - c0 + 1);
   }
 
+  /**
+   * Puts the rows from `start` on in a new order: `order[i]` is the offset from `start` of the row
+   * that goes to `start + i`. Fields travel intact and line endings stay in position, as moveRows
+   * does. One undo step. Returns whether anything moved.
+   */
+  reorderRows(start: number, order: readonly number[]): boolean {
+    if (order.every((from, i) => from === i)) return false;
+    const section = this.rows.slice(start, start + order.length);
+    const added = order.map((from, i) => {
+      const row = section[from];
+      return row.eol === section[i].eol ? row : { fields: row.fields, eol: section[i].eol };
+    });
+    this.commit([{ index: start, removed: section, added }]);
+    return true;
+  }
+
   /** Whole-table change from outside the grid (raw view, revert). Undoable as one step. */
   replaceAll(rows: CsvRow[]): void {
     const removed = this.rows.slice();
     this.commit([{ index: 0, removed, added: rows }]);
+  }
+
+  /** Same values, written with another delimiter. Quoted fields stay quoted; others get quotes if they now need them. */
+  convertTo(delimiter: string): void {
+    const rows = this.rows.map((row) => ({
+      fields: row.fields.map((raw) => (raw.charCodeAt(0) === 34 ? raw : encodeField(fieldValue(raw), undefined, delimiter))),
+      eol: row.eol,
+    }));
+    this.delimiter = delimiter;
+    this.rows = rows;
+    this.undoStack = [];
+    this.redoStack = [];
+    this.sizeKey = null;
+    this.afterChange();
   }
 
   /** New delimiter means new tokens, so old undo steps no longer apply. */

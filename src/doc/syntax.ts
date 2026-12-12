@@ -35,7 +35,7 @@ const TABLE: ReadonlyArray<readonly [string, Language | Load]> = [
   ['rs', rust],
   ['go', go],
   ['php', php],
-  ['json', json],
+  ['json jsonc geojson webmanifest', json],
   ['yaml yml', yaml],
   ['xml svg', xml],
   ['sh bash zsh', shell],
