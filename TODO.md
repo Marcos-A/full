@@ -43,17 +43,11 @@ The Mac checks passed on the M4 with build `aec2d8d`.
 - Check on the M4: that it uses the `@media print` styles; whether `beforeprint` and `afterprint` fire (if not, build `#print-root` before calling `print_page` and remove it when the call resolves, after finding out whether it resolves when the dialog opens or when it closes); that the PDF button's "Save as PDF" suggests the right name; and light and dark.
 - Once that passes, set `canPrint` to true in `desktopHost`, add `export-pdf` to both menu lists, and record the results in the [audit](docs/desktop/repository-audit.md).
 
-## Still to check on the Mac, from branch `table-improvements`
+## Still to check on the Mac, from branch `menu-export-submenu`
 
-Cmd/Ctrl+Enter filling the selection, `.tsv`, `.tab` and `.psv` tables, "Show as table" for tab-delimited `.txt` files, sorting by a column, `.jsonc`, `.geojson` and `.webmanifest` in colour, window titles, and (from branch `table-convert`) exporting and saving tables as CSV, TSV or PSV, and `.psv` and `.tab` declared as text. The web side passes the unit and end-to-end tests; these need the M4 with a `mac-<commit>` build.
+The other table and file-type checks passed on the M4 in build `316259e` (see the README's manual tests). This one needs a `mac-<commit>` build that has the ≡ menu's submenu.
 
-- [ ] Cmd+Enter in a cell being edited fills every selected cell on the US and Spanish keyboards, and no menu item takes it.
-- [ ] Finder offers full under Open With for `.tsv`, `.tab` and `.psv` files without making it their default (CI's `mac-check-file-types.swift` covers the offer), and they open as tables with tabs or pipes.
-- [ ] A new CSV file saved through the save panel as `x.tsv` is written with tabs. An existing `.csv` saved through the save panel as `.tsv` or `.psv` is rewritten with tabs or pipes, and a `.tsv` saved as `.csv` gets commas; the notice says so.
-- [ ] File › Export is a submenu holding HTML, Excel, CSV, TSV and PSV, with only the formats that apply to the file in front enabled. CSV (Commas), TSV (Tabs) and PSV (Pipes) write a copy through the save panel with the right name and delimiter, leave the open file as it was, and the item for the table's own delimiter is disabled. In Catalan too.
-- [ ] Table › Sort by Column, A to Z and Z to A are enabled in a table, disabled elsewhere, and in Catalan too.
-- [ ] With full in Applications, pressing the space bar on a `.psv` and a `.tab` file in Finder previews their text, as with a `.tsv`. macOS caches file types, so if nothing shows, log out and back in first.
-- [ ] Each window's title bar and the Window menu show the name of the file in front, follow tab switches, renames by Save As, and show "full" with no file open.
+- [ ] Exports are grouped in both menus. In the menu bar, File › Export is a submenu holding HTML, Excel, CSV, TSV and PSV, with only the formats that apply to the file in front enabled. In the ≡ menu, a table shows one Export item that opens in place onto its formats, by click or by the Right arrow, and a Markdown file shows Export: HTML on its own. CSV (Commas), TSV (Tabs) and PSV (Pipes) write a copy through the save panel with the right name and delimiter, and leave the open file as it was. In Catalan too.
 
 ## Improvements to consider
 

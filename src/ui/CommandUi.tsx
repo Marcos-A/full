@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { fuzzyScore } from '../core/fuzzy';
 import { ws } from '../doc/workspace';
 import { host } from '../platform/host';
@@ -190,11 +191,32 @@ interface ButtonMenuProps {
   listCommands: () => Command[];
 }
 
+/** One row of a button menu: a command, or two or more that share a submenu, folded under its title. */
+type MenuEntry = { command: Command } | { title: string; group: string; commands: Command[] };
+
+function menuEntries(commands: Command[]): MenuEntry[] {
+  const entries: MenuEntry[] = [];
+  for (let i = 0; i < commands.length; ) {
+    const title = commands[i].submenu?.title;
+    let end = i + 1;
+    while (title !== undefined && end < commands.length && commands[end].submenu?.title === title) end++;
+    if (title !== undefined && end - i > 1) entries.push({ title, group: commands[i].group, commands: commands.slice(i, end) });
+    else for (const command of commands.slice(i, end)) entries.push({ command });
+    i = end;
+  }
+  return entries;
+}
+
 function ButtonMenu({ glyph, label, title, testId, compact, listCommands }: ButtonMenuProps) {
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const commands = open ? listCommands() : [];
+
+  useEffect(() => {
+    if (!open) setExpanded(null);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -215,7 +237,15 @@ function ButtonMenu({ glyph, label, title, testId, compact, listCommands }: Butt
     else if (event.key === 'ArrowUp') focus(index - 1);
     else if (event.key === 'Home') focus(0);
     else if (event.key === 'End') focus(items.length - 1);
-    else if (event.key === 'Escape') {
+    else if (event.key === 'ArrowRight' && items[index]?.getAttribute('aria-haspopup') === 'menu') {
+      // Opens the submenu and steps into it, as a menu bar's submenus do.
+      flushSync(() => setExpanded(items[index].dataset.submenu ?? null));
+      items[index].nextElementSibling?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    } else if (event.key === 'ArrowLeft' && items[index]?.closest('.submenu')) {
+      const parent = items[index].closest('.submenu')!.previousElementSibling as HTMLElement | null;
+      flushSync(() => setExpanded(null));
+      parent?.focus();
+    } else if (event.key === 'Escape') {
       setOpen(false);
       buttonRef.current?.focus();
     } else return;
@@ -246,23 +276,49 @@ function ButtonMenu({ glyph, label, title, testId, compact, listCommands }: Butt
           data-testid={testId}
           onKeyDown={onMenuKey}
         >
-          {commands.map((command) => {
-            const separator = lastGroup !== '' && lastGroup !== command.group;
-            lastGroup = command.group;
-            return (
+          {menuEntries(commands).map((entry) => {
+            const group = 'command' in entry ? entry.command.group : entry.group;
+            const separator = lastGroup !== '' && lastGroup !== group;
+            lastGroup = group;
+            const item = (command: Command, className: string, short?: string) => (
               <button
                 key={command.id}
                 role="menuitem"
-                className={separator ? 'separated' : ''}
+                className={className}
                 tabIndex={-1}
                 onClick={() => {
                   setOpen(false);
                   runCommand(command);
                 }}
               >
-                <CommandLabel command={command} />
+                {short === undefined ? <CommandLabel command={command} /> : <span className="command-label">{short}</span>}
                 {command.shortcut && <kbd>{command.shortcut}</kbd>}
               </button>
+            );
+            if ('command' in entry) return item(entry.command, separator ? 'separated' : '');
+            const isOpen = expanded === entry.title;
+            return (
+              <Fragment key={`submenu-${entry.title}`}>
+                <button
+                  role="menuitem"
+                  className={`submenu-parent${separator ? ' separated' : ''}`}
+                  tabIndex={-1}
+                  aria-haspopup="menu"
+                  aria-expanded={isOpen}
+                  data-submenu={entry.title}
+                  onClick={() => setExpanded(isOpen ? null : entry.title)}
+                >
+                  <span className="command-label">{entry.title}</span>
+                  <span className="submenu-chevron" aria-hidden="true">
+                    ›
+                  </span>
+                </button>
+                {isOpen && (
+                  <div className="submenu" role="menu" aria-label={entry.title}>
+                    {entry.commands.map((command) => item(command, '', command.submenu!.label))}
+                  </div>
+                )}
+              </Fragment>
             );
           })}
         </div>

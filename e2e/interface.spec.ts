@@ -12,9 +12,22 @@ async function paletteLabels(page: Page): Promise<string[]> {
   return labels;
 }
 
+/** Every command in the ≡ menu, with each submenu opened and its items named as the palette names them. */
 async function menuLabels(page: Page): Promise<string[]> {
   await page.getByTestId('menu-button').click();
-  const labels = await page.getByTestId('menu').getByRole('menuitem').locator('span').allTextContents();
+  const menu = page.getByTestId('menu');
+  const labels: string[] = [];
+  for (const item of await menu.locator(':scope > [role="menuitem"]').all()) {
+    const title = await item.getAttribute('data-submenu');
+    if (title === null) {
+      labels.push(...(await item.locator('span').allTextContents()));
+      continue;
+    }
+    await item.click();
+    for (const label of await menu.getByRole('menu', { name: title }).getByRole('menuitem').locator('span').allTextContents()) {
+      labels.push(`${title}: ${label}`);
+    }
+  }
   await page.keyboard.press('Escape');
   return labels;
 }
@@ -109,6 +122,43 @@ test.describe('AC22 commands', () => {
     await page.keyboard.press('Enter');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect(page.getByTestId('menu')).toHaveCount(0);
+  });
+
+  test('a table\'s exports sit in one Export submenu, by mouse and by keyboard @cross', async ({ page }) => {
+    await useDownloads(page);
+    await page.goto('/');
+    await open(page, { name: 'data.tsv', bytes: 'a\tb\n1\t2\n' });
+    await page.getByTestId('menu-button').click();
+    const menu = page.getByTestId('menu');
+    const parent = menu.getByRole('menuitem', { name: 'Export' });
+    await expect(parent).toHaveAttribute('aria-expanded', 'false');
+    await expect(menu.getByRole('menuitem', { name: 'CSV (commas)…' })).toHaveCount(0);
+    await parent.click();
+    const submenu = menu.getByRole('menu', { name: 'Export' });
+    await expect(submenu.getByRole('menuitem')).toHaveText(['Excel (.xlsx)…', 'CSV (commas)…', 'PSV (pipes)…']);
+    const downloading = page.waitForEvent('download');
+    await submenu.getByRole('menuitem', { name: 'CSV (commas)…' }).click();
+    expect((await downloading).suggestedFilename()).toBe('data.csv');
+    await expect(menu).toHaveCount(0);
+
+    // Right steps into the submenu and Left steps back out, as in a menu bar.
+    await page.getByTestId('menu-button').click();
+    await parent.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(submenu.getByRole('menuitem').first()).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(submenu.getByRole('menuitem', { name: 'CSV (commas)…' })).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expect(parent).toBeFocused();
+    await expect(submenu).toHaveCount(0);
+  });
+
+  test('a single export stays a plain item', async ({ page }) => {
+    await page.goto('/');
+    await open(page, { name: 'a.md', bytes: '# Hi\n' });
+    await page.getByTestId('menu-button').click();
+    await expect(page.getByTestId('menu').getByRole('menuitem', { name: 'Export: HTML…' })).toBeVisible();
+    await expect(page.getByTestId('menu').locator('[aria-haspopup="menu"]')).toHaveCount(0);
   });
 
   test('the + menu offers opening and creating, and creates the type chosen @cross', async ({ page }) => {

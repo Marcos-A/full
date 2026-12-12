@@ -13,6 +13,8 @@ export interface Command {
   run: () => void | Promise<void>;
   /** Accent tone to show beside the label. */
   swatch?: string;
+  /** In the ≡ menu, under one item with this title, shown by its short label. The palette stays flat. */
+  submenu?: { title: string; label: string };
 }
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -137,15 +139,23 @@ export function buildCommands(): Command[] {
     // The export code loads only when an export runs.
     const exportAs = (format: 'html' | 'xlsx' | 'pdf' | 'csv' | 'tsv' | 'psv') => () =>
       import('../export/run').then(({ runExport }) => runExport(doc, format, (kind, text) => ws.notify(kind, text)));
-    if (doc.kind === 'markdown') add('File', 'export-html', S.exportHtml, exportAs('html'));
+    const exportItem = (id: string, format: 'html' | 'xlsx' | 'csv' | 'tsv' | 'psv') =>
+      commands.push({
+        group: 'File',
+        id,
+        label: `${S.exportMenu}: ${S.exportFormats[format]}`,
+        run: exportAs(format),
+        submenu: { title: S.exportMenu, label: S.exportFormats[format] },
+      });
+    if (doc.kind === 'markdown') exportItem('export-html', 'html');
     if (doc.kind !== 'csv' && host().canPrint) add('File', 'export-pdf', S.exportPdf, exportAs('pdf'), `${mod}P`);
     if (doc.kind === 'csv') {
-      add('File', 'export-xlsx', S.exportXlsx, exportAs('xlsx'));
+      exportItem('export-xlsx', 'xlsx');
       // A copy in each other plain-text table format: a semicolon CSV can still go out with commas.
       const delimiter = doc.csv!.delimiter;
-      if (delimiter !== ',') add('File', 'export-csv', S.exportCsv, exportAs('csv'));
-      if (delimiter !== '\t') add('File', 'export-tsv', S.exportTsv, exportAs('tsv'));
-      if (delimiter !== '|') add('File', 'export-psv', S.exportPsv, exportAs('psv'));
+      if (delimiter !== ',') exportItem('export-csv', 'csv');
+      if (delimiter !== '\t') exportItem('export-tsv', 'tsv');
+      if (delimiter !== '|') exportItem('export-psv', 'psv');
     }
     add('File', 'close', S.closeFile, () => void ws.closeDoc(doc), 'Alt+W');
     if (ws.tabStrip().length > 1) {
