@@ -69,6 +69,12 @@ for ext in ["md", "markdown", "csv", "tsv", "tab", "psv", "txt", "py", "c", "swi
     }
     expect(result.offered, ".\(ext) should offer full under Open With")
 }
+// full's Info.plist declares these two, which macOS doesn't know, as text, so Quick Look and
+// Spotlight read them.
+for ext in ["psv", "tab"] {
+    let type = try? sample(ext).resourceValues(forKeys: [.contentTypeKey]).contentType
+    expect(type?.isDynamic == false && type?.conforms(to: .text) == true, ".\(ext) should be a declared text type")
+}
 for ext in ["txt", "py", "html"] {
     expect(!handlers(ext).isDefault, ".\(ext) must not default to full")
 }

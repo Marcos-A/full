@@ -136,7 +136,7 @@ full also runs as a native Mac app, built from the same code as the website. Dow
 
 **What it adds to the website:**
 
-- Double-click a Markdown or CSV file in Finder, or use Open With, to open it in full. Finder also offers it under Open With for tab- and pipe-separated tables and any other text file, such as `.tsv`, `.txt`, HTML or Python, without making it the default. To make it the default for one of those types, use Get Info and Change All, as described below. A file with no extension doesn't count as text to macOS, so Finder doesn't offer full for it: drag it onto full's window or Dock icon, or use "Open file" in full.
+- Double-click a Markdown or CSV file in Finder, or use Open With, to open it in full. Finder also offers it under Open With for tab- and pipe-separated tables and any other text file, such as `.tsv`, `.txt`, HTML or Python, without making it the default. full also tells macOS that `.psv` and `.tab` files are text, so pressing the space bar in Finder previews them as text, as it does a `.tsv`, and Spotlight searches inside them. To make it the default for one of those types, use Get Info and Change All, as described below. A file with no extension doesn't count as text to macOS, so Finder doesn't offer full for it: drag it onto full's window or Dock icon, or use "Open file" in full.
 - Save always writes over the original file, keeping its permissions, Finder tags and creation date, and it asks first if another app has changed the file since.
 - Native menus, in English or Catalan to match the app. Each window is named after the file in front, in its title bar and in the Window menu.
 - It works fully offline and never loads the website.

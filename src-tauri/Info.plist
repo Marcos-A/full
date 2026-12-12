@@ -136,5 +136,48 @@
       </array>
     </dict>
   </array>
+  <!--
+    macOS knows .tsv but not .psv or .tab, so it gave them made-up types that aren't text: Quick
+    Look showed nothing and Spotlight didn't read them. Imported, not exported: full doesn't own
+    these formats, and a declaration from the system or another app takes precedence over these.
+  -->
+  <key>UTImportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>com.marcos-a.full.pipe-separated-values-text</string>
+      <key>UTTypeDescription</key>
+      <string>Pipe-separated table</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.delimited-values-text</string>
+        <string>public.plain-text</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>psv</string>
+        </array>
+      </dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>com.marcos-a.full.tab-file</string>
+      <key>UTTypeDescription</key>
+      <string>Tab-separated table</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.tab-separated-values-text</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>tab</string>
+        </array>
+      </dict>
+    </dict>
+  </array>
 </dict>
 </plist>

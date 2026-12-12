@@ -45,13 +45,14 @@ The Mac checks passed on the M4 with build `aec2d8d`.
 
 ## Still to check on the Mac, from branch `table-improvements`
 
-Cmd/Ctrl+Enter filling the selection, `.tsv`, `.tab` and `.psv` tables, "Show as table" for tab-delimited `.txt` files, sorting by a column, `.jsonc`, `.geojson` and `.webmanifest` in colour, window titles, and (from branch `table-convert`) exporting and saving tables as CSV, TSV or PSV. The web side passes the unit and end-to-end tests; these need the M4 with a `mac-<commit>` build.
+Cmd/Ctrl+Enter filling the selection, `.tsv`, `.tab` and `.psv` tables, "Show as table" for tab-delimited `.txt` files, sorting by a column, `.jsonc`, `.geojson` and `.webmanifest` in colour, window titles, and (from branch `table-convert`) exporting and saving tables as CSV, TSV or PSV, and `.psv` and `.tab` declared as text. The web side passes the unit and end-to-end tests; these need the M4 with a `mac-<commit>` build.
 
 - [ ] Cmd+Enter in a cell being edited fills every selected cell on the US and Spanish keyboards, and no menu item takes it.
 - [ ] Finder offers full under Open With for `.tsv`, `.tab` and `.psv` files without making it their default (CI's `mac-check-file-types.swift` covers the offer), and they open as tables with tabs or pipes.
 - [ ] A new CSV file saved through the save panel as `x.tsv` is written with tabs. An existing `.csv` saved through the save panel as `.tsv` or `.psv` is rewritten with tabs or pipes, and a `.tsv` saved as `.csv` gets commas; the notice says so.
 - [ ] File › Export is a submenu holding HTML, Excel, CSV, TSV and PSV, with only the formats that apply to the file in front enabled. CSV (Commas), TSV (Tabs) and PSV (Pipes) write a copy through the save panel with the right name and delimiter, leave the open file as it was, and the item for the table's own delimiter is disabled. In Catalan too.
 - [ ] Table › Sort by Column, A to Z and Z to A are enabled in a table, disabled elsewhere, and in Catalan too.
+- [ ] With full in Applications, pressing the space bar on a `.psv` and a `.tab` file in Finder previews their text, as with a `.tsv`. macOS caches file types, so if nothing shows, log out and back in first.
 - [ ] Each window's title bar and the Window menu show the name of the file in front, follow tab switches, renames by Save As, and show "full" with no file open.
 
 ## Improvements to consider

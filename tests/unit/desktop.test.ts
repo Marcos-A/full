@@ -96,7 +96,8 @@ describe('desktop configuration', () => {
 
 describe('Finder and packaging', () => {
   const plist = text('src-tauri/Info.plist');
-  const documentTypes = plist.split('<dict>').slice(2);
+  const [documentPart, importedPart = ''] = plist.split('<key>UTImportedTypeDeclarations</key>');
+  const documentTypes = documentPart.split('<dict>').slice(2);
   const value = (entry: string, key: string) => entry.match(new RegExp(`<key>${key}</key>\\s*<string>([^<]*)</string>`))?.[1];
   const list = (entry: string, key: string) => {
     const body = entry.match(new RegExp(`<key>${key}</key>\\s*<array>([\\s\\S]*?)</array>`))?.[1];
@@ -114,6 +115,18 @@ describe('Finder and packaging', () => {
       expect(value(entry, 'CFBundleTypeRole')).toBe(association.role);
       expect(conf.bundle.macOS.files[`Resources/${value(entry, 'CFBundleTypeIconFile')}.icns`]).toBeDefined();
     }
+  });
+
+  it('declares .psv and .tab as text, imported rather than owned, so Quick Look and Spotlight read them', () => {
+    expect(plist).not.toContain('UTExportedTypeDeclarations');
+    const declarations = importedPart.split('<key>UTTypeIdentifier</key>').slice(1);
+    const byExtension = new Map(
+      declarations.map((entry) => [list(entry, 'public.filename-extension')?.join(), list(entry, 'UTTypeConformsTo')]),
+    );
+    expect([...byExtension.keys()].sort()).toEqual(['psv', 'tab']);
+    expect(byExtension.get('psv')).toContain('public.delimited-values-text');
+    expect(byExtension.get('tab')).toEqual(['public.tab-separated-values-text']);
+    for (const entry of declarations) expect(entry).toMatch(/<string>com\.marcos-a\.full\.[a-z-]+<\/string>/);
   });
 
   it('offers every type the app opens and owns none of them', () => {
