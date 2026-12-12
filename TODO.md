@@ -43,12 +43,6 @@ The Mac checks passed on the M4 with build `aec2d8d`.
 - Check on the M4: that it uses the `@media print` styles; whether `beforeprint` and `afterprint` fire (if not, build `#print-root` before calling `print_page` and remove it when the call resolves, after finding out whether it resolves when the dialog opens or when it closes); that the PDF button's "Save as PDF" suggests the right name; and light and dark.
 - Once that passes, set `canPrint` to true in `desktopHost`, add `export-pdf` to both menu lists, and record the results in the [audit](docs/desktop/repository-audit.md).
 
-## Still to check on the Mac, from branch `menu-export-submenu`
-
-The other table and file-type checks passed on the M4 in build `316259e` (see the README's manual tests). This one needs a `mac-<commit>` build that has the ≡ menu's submenu.
-
-- [ ] Exports are grouped in both menus. In the menu bar, File › Export is a submenu holding HTML, Excel, CSV, TSV and PSV, with only the formats that apply to the file in front enabled. In the ≡ menu, a table shows one Export item that opens in place onto its formats, by click or by the Right arrow, and a Markdown file shows Export: HTML on its own. CSV (Commas), TSV (Tabs) and PSV (Pipes) write a copy through the save panel with the right name and delimiter, and leave the open file as it was. In Catalan too.
-
 ## Improvements to consider
 
 - [ ] Consider: a more vibrant syntax highlighting theme, in the vein of Sublime Text's. The app is mostly for reading and analysing the contents of code files, not for coding for long hours, so stronger colours suit it better than a muted theme. The highlighting is set up in [SourcePane.ts](src/doc/SourcePane.ts).
