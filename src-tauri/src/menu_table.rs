@@ -187,35 +187,22 @@ pub const SECTIONS: &[Section] = &[
                 None,
             ),
             Row::Separator,
-            item(
-                "export-html",
-                "Export as HTML…",
-                "Exporta com a HTML…",
-                None,
-            ),
-            item(
-                "export-xlsx",
-                "Export as Excel (.xlsx)…",
-                "Exporta com a Excel (.xlsx)…",
-                None,
-            ),
-            item(
-                "export-csv",
-                "Export as CSV (Commas)…",
-                "Exporta com a CSV (comes)…",
-                None,
-            ),
-            item(
-                "export-tsv",
-                "Export as TSV (Tabs)…",
-                "Exporta com a TSV (tabulacions)…",
-                None,
-            ),
-            item(
-                "export-psv",
-                "Export as PSV (Pipes)…",
-                "Exporta com a PSV (barres verticals)…",
-                None,
+            // Every export format in one submenu, so the File menu stays short.
+            Row::Submenu(
+                "Export",
+                "Exporta",
+                &[
+                    item("export-html", "HTML…", "HTML…", None),
+                    item("export-xlsx", "Excel (.xlsx)…", "Excel (.xlsx)…", None),
+                    item("export-csv", "CSV (Commas)…", "CSV (comes)…", None),
+                    item("export-tsv", "TSV (Tabs)…", "TSV (tabulacions)…", None),
+                    item(
+                        "export-psv",
+                        "PSV (Pipes)…",
+                        "PSV (barres verticals)…",
+                        None,
+                    ),
+                ],
             ),
             Row::Separator,
             item(

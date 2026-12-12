@@ -50,7 +50,7 @@ Cmd/Ctrl+Enter filling the selection, `.tsv`, `.tab` and `.psv` tables, "Show as
 - [ ] Cmd+Enter in a cell being edited fills every selected cell on the US and Spanish keyboards, and no menu item takes it.
 - [ ] Finder offers full under Open With for `.tsv`, `.tab` and `.psv` files without making it their default (CI's `mac-check-file-types.swift` covers the offer), and they open as tables with tabs or pipes.
 - [ ] A new CSV file saved through the save panel as `x.tsv` is written with tabs. An existing `.csv` saved through the save panel as `.tsv` or `.psv` is rewritten with tabs or pipes, and a `.tsv` saved as `.csv` gets commas; the notice says so.
-- [ ] File › Export as CSV (Commas), TSV (Tabs) and PSV (Pipes) write a copy through the save panel with the right name and delimiter, leave the open file as it was, and the item for the table's own delimiter is disabled. In Catalan too.
+- [ ] File › Export is a submenu holding HTML, Excel, CSV, TSV and PSV, with only the formats that apply to the file in front enabled. CSV (Commas), TSV (Tabs) and PSV (Pipes) write a copy through the save panel with the right name and delimiter, leave the open file as it was, and the item for the table's own delimiter is disabled. In Catalan too.
 - [ ] Table › Sort by Column, A to Z and Z to A are enabled in a table, disabled elsewhere, and in Catalan too.
 - [ ] Each window's title bar and the Window menu show the name of the file in front, follow tab switches, renames by Save As, and show "full" with no file open.
 

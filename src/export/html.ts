@@ -5,7 +5,7 @@ import { DOMSerializer, Fragment, Node as ProseNode, Schema } from '@milkdown/ki
 import { splitBlocks } from '../core/markdownParts';
 
 /**
- * Markdown to a standalone HTML page, for "Export as HTML" and for printing. Loaded with import()
+ * Markdown to a standalone HTML page, for "Export: HTML" and for printing. Loaded with import()
  * on first use. It serializes with the schema's own toDOM, never the editor's DOM, so the result
  * has no node views, placeholders, contenteditable or editor classes.
  */

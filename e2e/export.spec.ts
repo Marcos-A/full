@@ -74,7 +74,7 @@ test.describe('export as HTML', () => {
   test('writes a clean standalone page and leaves the tab as it was @cross', async ({ page }) => {
     await open(page, { name: 'notes.md', bytes: MARKDOWN });
     await rendered(page).locator('h1').waitFor();
-    const { name, bytes } = await exported(page, 'Export as HTML');
+    const { name, bytes } = await exported(page, 'Export: HTML');
     expect(name).toBe('notes.html');
     const html = bytes.toString('utf8');
     expect(bytes[0]).toBe('<'.charCodeAt(0));
@@ -106,14 +106,14 @@ test.describe('export as HTML', () => {
     await page.keyboard.press('ControlOrMeta+End');
     await page.keyboard.type('\nTyped just now');
     await expectDirty(page);
-    const { bytes } = await exported(page, 'Export as HTML');
+    const { bytes } = await exported(page, 'Export: HTML');
     expect(bytes.toString()).toContain('<p>Typed just now</p>');
     await expectDirty(page);
   });
 
   test('the exported page makes no request of its own @cross', async ({ page, browser }) => {
     await open(page, { name: 'a.md', bytes: MARKDOWN });
-    const { bytes } = await exported(page, 'Export as HTML');
+    const { bytes } = await exported(page, 'Export: HTML');
     const reader = await browser.newPage();
     const requests: string[] = [];
     reader.on('request', (request) => requests.push(request.url()));
@@ -127,7 +127,7 @@ test.describe('export as HTML', () => {
     const requests: string[] = [];
     page.on('request', (request) => requests.push(request.url()));
     await open(page, { name: 'a.md', bytes: '![pic](https://images.example.test/a.png)\n' });
-    const { bytes } = await exported(page, 'Export as HTML');
+    const { bytes } = await exported(page, 'Export: HTML');
     expect(bytes.toString()).toContain('<img src="https://images.example.test/a.png" alt="pic">');
     await settle(page);
     expect(requests.filter((url) => url.includes('example.test'))).toEqual([]);
@@ -136,7 +136,7 @@ test.describe('export as HTML', () => {
   test('only Markdown has it', async ({ page }) => {
     await open(page, { name: 'a.txt', bytes: 'x\n' });
     await page.keyboard.press('ControlOrMeta+K');
-    await page.getByTestId('palette').getByRole('combobox').fill('Export as HTML');
+    await page.getByTestId('palette').getByRole('combobox').fill('Export: HTML');
     await expect(page.getByTestId('palette').getByRole('option')).toHaveCount(0);
   });
 });
@@ -201,7 +201,7 @@ test.describe('export as Excel', () => {
 
   test('detects numbers by column and keeps everything else as text @cross', async ({ page }) => {
     await open(page, { name: 'data.csv', bytes: CSV });
-    const { name, bytes } = await exported(page, 'Export as Excel');
+    const { name, bytes } = await exported(page, 'Export: Excel');
     expect(name).toBe('data.xlsx');
     const files = unzip(bytes);
     const sheet = files.get('xl/worksheets/sheet1.xml')!;
@@ -216,7 +216,7 @@ test.describe('export as Excel', () => {
 
   test('reads quoted comma decimals in a comma-separated file as numbers @cross', async ({ page }) => {
     await open(page, { name: 'prices.csv', bytes: 'name,price,version\nJoan,"1,50",1.2\nMaria,"2,75",1.3\n' });
-    const sheet = unzip((await exported(page, 'Export as Excel')).bytes).get('xl/worksheets/sheet1.xml')!;
+    const sheet = unzip((await exported(page, 'Export: Excel')).bytes).get('xl/worksheets/sheet1.xml')!;
     expect(sheet).toContain('<c r="B2" s="3"><v>1.50</v></c>');
     expect(sheet).toContain('<c r="C3" s="4"><v>1.3</v></c>');
   });
@@ -228,7 +228,7 @@ test.describe('export as Excel', () => {
     for (let i = 0; i < 99_999; i++) rows.push(`${i},Name ${i},${i}.25`);
     await open(page, { name: 'big.csv', bytes: rows.join('\n') + '\n' });
     await expect(page.getByTestId('status-counts')).toHaveText('100,000 rows × 3 columns');
-    const { bytes } = await exported(page, 'Export as Excel');
+    const { bytes } = await exported(page, 'Export: Excel');
     expect(workers.some((url) => url.includes('xlsxWorker'))).toBe(true);
     const sheet = unzip(bytes).get('xl/worksheets/sheet1.xml')!;
     expect(sheet.match(/<row /g)).toHaveLength(100_000);
@@ -239,7 +239,7 @@ test.describe('export as Excel', () => {
   test('a cell Excel cannot hold refuses the export, naming the cell', async ({ page }) => {
     await open(page, { name: 'long.csv', bytes: `a,b\n1,${'x'.repeat(33_000)}\n` });
     await page.keyboard.press('ControlOrMeta+K');
-    await page.getByTestId('palette').getByRole('combobox').fill('Export as Excel');
+    await page.getByTestId('palette').getByRole('combobox').fill('Export: Excel');
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('notice-error')).toContainText('Cell B2');
   });
@@ -253,7 +253,7 @@ test.describe('exporting a table as CSV, TSV or PSV', () => {
 
   const offered = async (page: Page) => {
     await page.keyboard.press('ControlOrMeta+K');
-    await page.getByTestId('palette').getByRole('combobox').fill('Export as');
+    await page.getByTestId('palette').getByRole('combobox').fill('Export:');
     const labels = await page.getByTestId('palette').getByRole('option').allTextContents();
     await page.keyboard.press('Escape');
     return labels.filter((label) => /CSV|TSV|PSV|Excel/.test(label)).map((label) => label.replace(/\s+/g, ' ').trim());
@@ -262,17 +262,17 @@ test.describe('exporting a table as CSV, TSV or PSV', () => {
   test('a semicolon CSV goes out with commas, tabs or pipes, and the tab stays as it was @cross', async ({ page }) => {
     await open(page, { name: 'data.csv', bytes: 'name;note\r\n"Smith; J";a,b|c\r\n' });
     expect(await offered(page)).toEqual(expect.arrayContaining([
-      expect.stringContaining('Export as CSV (commas)'),
-      expect.stringContaining('Export as TSV (tabs)'),
-      expect.stringContaining('Export as PSV (pipes)'),
+      expect.stringContaining('Export: CSV (commas)'),
+      expect.stringContaining('Export: TSV (tabs)'),
+      expect.stringContaining('Export: PSV (pipes)'),
     ]));
-    let file = await exported(page, 'Export as CSV (commas)');
+    let file = await exported(page, 'Export: CSV (commas)');
     expect(file.name).toBe('data.csv');
     expect(file.bytes.toString()).toBe('name,note\r\n"Smith; J","a,b|c"\r\n');
-    file = await exported(page, 'Export as TSV (tabs)');
+    file = await exported(page, 'Export: TSV (tabs)');
     expect(file.name).toBe('data.tsv');
     expect(file.bytes.toString()).toBe('name\tnote\r\n"Smith; J"\ta,b|c\r\n');
-    file = await exported(page, 'Export as PSV (pipes)');
+    file = await exported(page, 'Export: PSV (pipes)');
     expect(file.name).toBe('data.psv');
     expect(file.bytes.toString()).toBe('name|note\r\n"Smith; J"|"a,b|c"\r\n');
     await expect(page.getByTestId('status-delimiter')).toHaveText('semicolon');
@@ -284,16 +284,16 @@ test.describe('exporting a table as CSV, TSV or PSV', () => {
     const labels = await offered(page);
     expect(labels.some((label) => label.includes('TSV'))).toBe(false);
     expect(labels.some((label) => label.includes('Excel'))).toBe(true);
-    expect((await exported(page, 'Export as CSV (commas)')).bytes.toString()).toBe('a,b\n"1,5",2\n');
-    expect((await exported(page, 'Export as PSV (pipes)')).bytes.toString()).toBe('a|b\n1,5|2\n');
-    const { name, bytes } = await exported(page, 'Export as Excel');
+    expect((await exported(page, 'Export: CSV (commas)')).bytes.toString()).toBe('a,b\n"1,5",2\n');
+    expect((await exported(page, 'Export: PSV (pipes)')).bytes.toString()).toBe('a|b\n1,5|2\n');
+    const { name, bytes } = await exported(page, 'Export: Excel');
     expect(name).toBe('data.xlsx');
     expect(unzip(bytes).get('xl/worksheets/sheet1.xml')).toContain('<t xml:space="preserve">b</t>');
   });
 
   test('a table that cannot be read refuses the export and says so', async ({ page }) => {
     await open(page, { name: 'broken.csv', bytes: 'a,b\n"open,2\n' });
-    await runCommand(page, 'Export as TSV (tabs)');
+    await runCommand(page, 'Export: TSV (tabs)');
     await expect(page.getByTestId('notice-error').filter({ hasText: "can't be read as it stands" })).toBeVisible();
   });
 });
@@ -322,7 +322,7 @@ test.describe('with a save picker (Chrome, Edge)', () => {
 
   test('writes where the user picks, under the name they chose', async ({ page }) => {
     await open(page, { name: 'notes.md', bytes: '# Hi\n' });
-    await runCommand(page, 'Export as HTML');
+    await runCommand(page, 'Export: HTML');
     await expect(page.getByTestId('notice-info')).toContainText('Exported picked.html');
     expect(await page.evaluate(() => (window as unknown as Record<string, unknown>).__suggested)).toBe('notes.html');
     const text = await page.evaluate(async () => {
@@ -336,7 +336,7 @@ test.describe('with a save picker (Chrome, Edge)', () => {
   test('a cancelled picker does nothing at all', async ({ page }) => {
     await page.evaluate(() => ((window as unknown as Record<string, unknown>).__cancel = true));
     await open(page, { name: 'notes.md', bytes: '# Hi\n' });
-    await runCommand(page, 'Export as HTML');
+    await runCommand(page, 'Export: HTML');
     await settle(page);
     await expect(page.getByTestId('notice-info')).toHaveCount(0);
     await expect(page.getByTestId('notice-error')).toHaveCount(0);
@@ -347,7 +347,7 @@ test.describe('with a save picker (Chrome, Edge)', () => {
       FileSystemFileHandle.prototype.createWritable = () => Promise.reject(new Error('Disk full'));
     });
     await open(page, { name: 'notes.md', bytes: '# Hi\n' });
-    await runCommand(page, 'Export as HTML');
+    await runCommand(page, 'Export: HTML');
     await expect(page.getByTestId('notice-error')).toContainText('Disk full');
     expect(await opfsNames(page)).not.toContain('picked.html');
     await expectClean(page);

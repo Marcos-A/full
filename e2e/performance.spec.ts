@@ -262,7 +262,7 @@ test('exporting a 100,000-row CSV to Excel leaves typing elsewhere unaffected', 
   // Start the export from the CSV tab, then type in the Markdown tab while it runs.
   await page.getByTestId('tab').first().locator('.tab-name').click();
   await page.keyboard.press('ControlOrMeta+K');
-  await page.getByTestId('palette').getByRole('combobox').fill('Export as Excel');
+  await page.getByTestId('palette').getByRole('combobox').fill('Export: Excel');
   await page.keyboard.press('Enter');
   await page.getByTestId('tab').nth(1).locator('.tab-name').click();
   await typingLatency(page, 'typing in Markdown during a 100,000-row export');
