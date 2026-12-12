@@ -47,8 +47,14 @@
         "rank": "Default"
       },
       {
-        "ext": ["tsv", "tab"],
+        "ext": ["tsv"],
         "contentTypes": ["public.tab-separated-values-text"],
+        "name": "Tab-separated table",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": ["tab"],
         "name": "Tab-separated table",
         "role": "Editor",
         "rank": "Alternate"

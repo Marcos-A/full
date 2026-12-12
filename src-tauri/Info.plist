@@ -55,11 +55,25 @@
       <key>CFBundleTypeExtensions</key>
       <array>
         <string>tsv</string>
-        <string>tab</string>
       </array>
       <key>LSItemContentTypes</key>
       <array>
         <string>public.tab-separated-values-text</string>
+      </array>
+    </dict>
+    <!-- .tab is not part of the TSV type, and an entry with a content type ignores its extensions. -->
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Tab-separated table</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>document-plain</string>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>tab</string>
       </array>
     </dict>
     <dict>
