@@ -28,6 +28,19 @@ export function delimiterForName(name: string): string | null {
   return TABLE_DELIMITERS.get(extensionOf(name)) ?? null;
 }
 
+/**
+ * The delimiter a table must be rewritten with when it's saved as `newName`, or null to keep its
+ * own. Only a new name of another table type converts: a .tsv takes tabs and a .psv pipes, and a
+ * .csv takes commas unless it already has commas or semicolons. Saving under the same type never
+ * converts, so a .tsv someone has set to commas stays that way. A file never saved has no type yet.
+ */
+export function delimiterForSaveAs(oldName: string, newName: string, current: string, isNew: boolean): string | null {
+  if (kindFromName(newName) !== 'csv') return null;
+  if (!isNew && extensionOf(newName) === extensionOf(oldName)) return null;
+  const target = delimiterForName(newName) ?? (current === '\t' || current === '|' ? ',' : null);
+  return target !== null && target !== current ? target : null;
+}
+
 /** "notes." and ".env" have none: nothing follows the dot, or nothing comes before it. */
 export function hasExtension(name: string): boolean {
   const dot = name.lastIndexOf('.');

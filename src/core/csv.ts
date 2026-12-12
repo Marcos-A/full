@@ -95,6 +95,20 @@ export function serializeCsv(rows: readonly CsvRow[], delimiter: string): string
   return parts.join('');
 }
 
+/** Same values with another delimiter. Quoted fields stay as they are; others get quotes if they now need them. */
+export function convertRows(rows: readonly CsvRow[], delimiter: string): CsvRow[] {
+  return rows.map((row) => ({
+    fields: row.fields.map((raw) => (raw.charCodeAt(0) === QUOTE ? raw : encodeField(fieldValue(raw), undefined, delimiter))),
+    eol: row.eol,
+  }));
+}
+
+/** A table's text written with another delimiter, or null if it can't be read with its own. */
+export function convertText(text: string, from: string, to: string): string | null {
+  const parsed = parseCsv(text, from);
+  return parsed.error ? null : serializeCsv(convertRows(parsed.rows, to), to);
+}
+
 export function fieldValue(raw: string): string {
   if (raw.charCodeAt(0) !== QUOTE) return raw;
   const inner = raw.slice(1, -1);

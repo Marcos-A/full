@@ -43,6 +43,9 @@ export const ca: Strings = {
   exportHtml: 'Exporta com a HTML…',
   exportPdf: 'Imprimeix o desa com a PDF…',
   exportXlsx: 'Exporta com a Excel (.xlsx)…',
+  exportCsv: 'Exporta com a CSV (comes)…',
+  exportTsv: 'Exporta com a TSV (tabulacions)…',
+  exportPsv: 'Exporta com a PSV (barres verticals)…',
   closeFile: 'Tanca el fitxer',
   nextTab: 'Pestanya següent',
   previousTab: 'Pestanya anterior',
@@ -127,7 +130,7 @@ export const ca: Strings = {
   buildTitle: (release, sha, environment) =>
     `${release ? `Última versió: ${release}\n` : ''}Commit desplegat: ${sha}\nEntorn: ${environment}`,
 
-  unsupported: (name) => `No es pot obrir «${name}». Tipus admesos: CSV, Markdown i TXT.`,
+  unsupported: (name) => `No es pot obrir «${name}». Tipus admesos: CSV, TSV, PSV, Markdown i TXT.`,
   notText: (name) => `No es pot obrir «${name}» perquè no és un fitxer de text.`,
   readFailed: (name) => `No s'ha pogut llegir «${name}».`,
   largeFile: (name) => `«${name}» ocupa més de 50 MB i pot anar lent, o pot no cabre a la memòria d'aquest navegador.`,
@@ -140,6 +143,9 @@ export const ca: Strings = {
   xlsxCellTooLong: (cell) =>
     `La cel·la ${cell} té més de 32.767 caràcters, que l'Excel no pot obrir, així que la taula no s'ha exportat.`,
   downloaded: (name) => `S'ha descarregat ${name}`,
+  savedConverted: (name, delimiter) => `S'ha desat ${name} amb una ${delimiter} entre columnes`,
+  downloadedConverted: (name, delimiter) => `S'ha descarregat ${name} amb una ${delimiter} entre columnes`,
+  exportUnreadable: "Aquesta taula no es pot llegir tal com està, així que no s'ha exportat. El fitxer obert no ha canviat.",
   copied: 'Copiat',
   copyFailed: "No s'ha pogut escriure al porta-retalls",
   pasteFailed: "No s'ha pogut llegir el porta-retalls. Fes servir la drecera d'enganxar del navegador.",

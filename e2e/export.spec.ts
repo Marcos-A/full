@@ -245,6 +245,59 @@ test.describe('export as Excel', () => {
   });
 });
 
+test.describe('exporting a table as CSV, TSV or PSV', () => {
+  test.beforeEach(async ({ page }) => {
+    await useDownloads(page);
+    await page.goto('/');
+  });
+
+  const offered = async (page: Page) => {
+    await page.keyboard.press('ControlOrMeta+K');
+    await page.getByTestId('palette').getByRole('combobox').fill('Export as');
+    const labels = await page.getByTestId('palette').getByRole('option').allTextContents();
+    await page.keyboard.press('Escape');
+    return labels.filter((label) => /CSV|TSV|PSV|Excel/.test(label)).map((label) => label.replace(/\s+/g, ' ').trim());
+  };
+
+  test('a semicolon CSV goes out with commas, tabs or pipes, and the tab stays as it was @cross', async ({ page }) => {
+    await open(page, { name: 'data.csv', bytes: 'name;note\r\n"Smith; J";a,b|c\r\n' });
+    expect(await offered(page)).toEqual(expect.arrayContaining([
+      expect.stringContaining('Export as CSV (commas)'),
+      expect.stringContaining('Export as TSV (tabs)'),
+      expect.stringContaining('Export as PSV (pipes)'),
+    ]));
+    let file = await exported(page, 'Export as CSV (commas)');
+    expect(file.name).toBe('data.csv');
+    expect(file.bytes.toString()).toBe('name,note\r\n"Smith; J","a,b|c"\r\n');
+    file = await exported(page, 'Export as TSV (tabs)');
+    expect(file.name).toBe('data.tsv');
+    expect(file.bytes.toString()).toBe('name\tnote\r\n"Smith; J"\ta,b|c\r\n');
+    file = await exported(page, 'Export as PSV (pipes)');
+    expect(file.name).toBe('data.psv');
+    expect(file.bytes.toString()).toBe('name|note\r\n"Smith; J"|"a,b|c"\r\n');
+    await expect(page.getByTestId('status-delimiter')).toHaveText('semicolon');
+    await expectClean(page);
+  });
+
+  test('a TSV offers CSV, PSV and Excel, but not TSV', async ({ page }) => {
+    await open(page, { name: 'data.tsv', bytes: 'a\tb\n1,5\t2\n' });
+    const labels = await offered(page);
+    expect(labels.some((label) => label.includes('TSV'))).toBe(false);
+    expect(labels.some((label) => label.includes('Excel'))).toBe(true);
+    expect((await exported(page, 'Export as CSV (commas)')).bytes.toString()).toBe('a,b\n"1,5",2\n');
+    expect((await exported(page, 'Export as PSV (pipes)')).bytes.toString()).toBe('a|b\n1,5|2\n');
+    const { name, bytes } = await exported(page, 'Export as Excel');
+    expect(name).toBe('data.xlsx');
+    expect(unzip(bytes).get('xl/worksheets/sheet1.xml')).toContain('<t xml:space="preserve">b</t>');
+  });
+
+  test('a table that cannot be read refuses the export and says so', async ({ page }) => {
+    await open(page, { name: 'broken.csv', bytes: 'a,b\n"open,2\n' });
+    await runCommand(page, 'Export as TSV (tabs)');
+    await expect(page.getByTestId('notice-error').filter({ hasText: "can't be read as it stands" })).toBeVisible();
+  });
+});
+
 test.describe('with a save picker (Chrome, Edge)', () => {
   test.skip(({ browserName }) => browserName !== 'chromium');
 

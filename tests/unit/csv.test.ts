@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectDelimiter, encodeField, fieldValue, looksTabDelimited, parseCsv, serializeCsv } from '../../src/core/csv';
+import { convertText, detectDelimiter, encodeField, fieldValue, looksTabDelimited, parseCsv, serializeCsv } from '../../src/core/csv';
 import { sortOrder } from '../../src/core/csvSort';
 import { CsvModel } from '../../src/core/csvModel';
 import { fillSelection, parseTsv, toHtmlTable, toTsv } from '../../src/core/clipboardTable';
@@ -551,6 +551,14 @@ describe('converting the delimiter', () => {
       ['a', 'b,c', 'x;y'],
       ['1\t2', 'q"r', ''],
     ]);
+  });
+
+  it('converts text without a model, both ways, and refuses text it cannot read', () => {
+    const tsv = convertText('name,note\n"Smith, J",a|b\n', ',', '\t');
+    expect(tsv).toBe('name\tnote\n"Smith, J"\ta|b\n');
+    expect(convertText(tsv!, '\t', '|')).toBe('name|note\n"Smith, J"|"a|b"\n');
+    expect(convertText(convertText(tsv!, '\t', '|')!, '|', ',')).toBe('name,note\n"Smith, J","a|b"\n');
+    expect(convertText('a,"b\n', ',', '\t')).toBeNull();
   });
 });
 

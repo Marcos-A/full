@@ -1,4 +1,4 @@
-import { columnCountOf, CsvRow, encodeField, fieldValue, parseCsv, serializeCsv } from './csv';
+import { columnCountOf, convertRows, CsvRow, encodeField, fieldValue, parseCsv, serializeCsv } from './csv';
 
 interface Splice {
   index: number;
@@ -498,12 +498,8 @@ export class CsvModel {
 
   /** Same values, written with another delimiter. Quoted fields stay quoted; others get quotes if they now need them. */
   convertTo(delimiter: string): void {
-    const rows = this.rows.map((row) => ({
-      fields: row.fields.map((raw) => (raw.charCodeAt(0) === 34 ? raw : encodeField(fieldValue(raw), undefined, delimiter))),
-      eol: row.eol,
-    }));
+    this.rows = convertRows(this.rows, delimiter);
     this.delimiter = delimiter;
-    this.rows = rows;
     this.undoStack = [];
     this.redoStack = [];
     this.sizeKey = null;

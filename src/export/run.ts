@@ -1,3 +1,5 @@
+import { convertText } from '../core/csv';
+import { encodeText, findUnencodable } from '../core/encoding';
 import type { OpenDoc } from '../doc/OpenDoc';
 import { host } from '../platform/host';
 import { S } from '../strings';
@@ -9,7 +11,21 @@ import type { XlsxInput, XlsxLimit } from './xlsx';
  * stays as it is: no markSaved, and no change to its binding, name, type or dirty mark.
  */
 
-export type ExportFormat = 'html' | 'xlsx' | 'pdf';
+export type ExportFormat = 'html' | 'xlsx' | 'pdf' | TableFormat;
+export type TableFormat = 'csv' | 'tsv' | 'psv';
+
+/** The delimiter each plain-text table format is written with. */
+export const TABLE_FORMAT_DELIMITERS: Record<TableFormat, string> = { csv: ',', tsv: '\t', psv: '|' };
+
+class Unreadable extends Error {}
+
+/** The table in another delimiter, in the file's own encoding, or UTF-8 if that can't hold what was typed. */
+function tableBytes(doc: OpenDoc, delimiter: string): Uint8Array {
+  const text = convertText(doc.currentText(), doc.csv!.delimiter, delimiter);
+  if (text === null) throw new Unreadable();
+  if (findUnencodable(text, doc.encoding)) return encodeText(text, 'utf-8', false);
+  return encodeText(text, doc.encoding, doc.hasBom);
+}
 type Notify = (kind: 'info' | 'error', text: string) => void;
 
 class LimitReached extends Error {
@@ -95,6 +111,8 @@ export async function runExport(doc: OpenDoc, format: ExportFormat, notify: Noti
     if (format === 'html') {
       const { markdownToHtml } = await import('./html');
       bytes = new TextEncoder().encode((await markdownToHtml(doc.markdownBody(), doc.name)).page);
+    } else if (format !== 'xlsx') {
+      bytes = tableBytes(doc, TABLE_FORMAT_DELIMITERS[format]);
     } else {
       const csv = doc.csv!;
       bytes = await xlsxBytes({
@@ -109,6 +127,10 @@ export async function runExport(doc: OpenDoc, format: ExportFormat, notify: Noti
     const written = await writeCopy(exportName(doc.name, format), bytes);
     if (written) notify('info', S.exported(written));
   } catch (error) {
+    if (error instanceof Unreadable) {
+      notify('error', S.exportUnreadable);
+      return;
+    }
     if (error instanceof LimitReached) {
       notify('error', limitMessage(error.detail));
       return;

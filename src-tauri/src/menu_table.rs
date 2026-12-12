@@ -199,6 +199,24 @@ pub const SECTIONS: &[Section] = &[
                 "Exporta com a Excel (.xlsx)…",
                 None,
             ),
+            item(
+                "export-csv",
+                "Export as CSV (Commas)…",
+                "Exporta com a CSV (comes)…",
+                None,
+            ),
+            item(
+                "export-tsv",
+                "Export as TSV (Tabs)…",
+                "Exporta com a TSV (tabulacions)…",
+                None,
+            ),
+            item(
+                "export-psv",
+                "Export as PSV (Pipes)…",
+                "Exporta com a PSV (barres verticals)…",
+                None,
+            ),
             Row::Separator,
             item(
                 "recover",

@@ -907,6 +907,26 @@ test.describe('tab- and pipe-separated files', () => {
     await expect(page.getByTestId('status-delimiter')).toHaveText('tab');
     await expect(cell(page, 0, 0)).toHaveText('a,b');
   });
+
+  test('a saved CSV downloaded as .tsv is converted, and a TSV downloaded as .csv gets commas @cross', async ({ page }) => {
+    await open(page, { name: 'people.csv', bytes: 'name,note\n"Smith, J",a\tb\n' });
+    const saveAs = async (name: string) => {
+      const downloading = page.waitForEvent('download');
+      await page.keyboard.press('ControlOrMeta+Shift+S');
+      await page.getByTestId('dialog').getByRole('textbox').fill(name);
+      await page.getByTestId('dialog').getByRole('button', { name: 'Download', exact: true }).click();
+      return readFileSync(await (await downloading).path()).toString();
+    };
+    expect(await saveAs('people.tsv')).toBe('name\tnote\n"Smith, J"\t"a\tb"\n');
+    await expect(page.getByTestId('notice-info')).toContainText('Downloaded people.tsv with a tab between columns');
+    await expect(page.getByTestId('status-delimiter')).toHaveText('tab');
+    await expect(page.locator('.tab-name')).toHaveText(['people.tsv']);
+    await expect(cell(page, 1, 1)).toHaveText('a\tb');
+    expect(await saveAs('people.csv')).toBe('name,note\n"Smith, J","a\tb"\n');
+    await expect(page.getByTestId('status-delimiter')).toHaveText('comma');
+    // The same type again changes nothing.
+    expect(await saveAs('copy.csv')).toBe('name,note\n"Smith, J","a\tb"\n');
+  });
 });
 
 test.describe('tab-delimited .txt files', () => {

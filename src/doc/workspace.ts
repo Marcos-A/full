@@ -1,7 +1,7 @@
 import { FILE_CHECK_MS, FILE_RECHECK_MS, LARGE_FILE_WARNING, MAX_RECOVERY_ENTRIES, PERSIST_DEBOUNCE_MS } from '../config';
 import { toHtmlTable, toTsv } from '../core/clipboardTable';
 import { detectAndDecode, encodeText, EncodingName, ENCODING_LABELS, findUnencodable, looksBinary } from '../core/encoding';
-import { delimiterForName, DocKind, hasExtension, kindFromName } from '../core/fileTypes';
+import { delimiterForSaveAs, DocKind, hasExtension, kindFromName } from '../core/fileTypes';
 import {
   clearAbandonedSessions,
   type Closed,
@@ -956,23 +956,28 @@ class Workspace {
   }
 
   /**
-   * A table that has never been saved takes the delimiter of the type it's first saved as: a tab in
-   * a .tsv, a pipe in a .psv. A file that exists keeps its own, whatever it's saved as.
+   * A table saved under the name of another table type is rewritten for it: tabs in a .tsv, pipes in
+   * a .psv, commas in a .csv. The tab then holds that file, so the conversion is the open table's,
+   * and its undo history goes with the old delimiter. See delimiterForSaveAs for when it applies.
+   * In the raw text view the text is the user's to edit, so it's saved as it stands.
    */
   private matchDelimiter(
     doc: OpenDoc,
     name: string,
     text: string,
     prepared: { bytes: Uint8Array; encoding: EncodingName; hasBom: boolean },
-  ): { text: string; prepared: { bytes: Uint8Array; encoding: EncodingName; hasBom: boolean } } {
-    const delimiter = delimiterForName(name);
-    if (!delimiter || !doc.isNew || doc.kind !== 'csv' || doc.csvMode !== 'grid' || doc.csv!.delimiter === delimiter) {
-      return { text, prepared };
-    }
+  ): { text: string; prepared: { bytes: Uint8Array; encoding: EncodingName; hasBom: boolean }; converted: string | null } {
+    if (doc.kind !== 'csv' || doc.csvMode !== 'grid') return { text, prepared, converted: null };
+    const delimiter = delimiterForSaveAs(doc.name, name, doc.csv!.delimiter, doc.isNew);
+    if (delimiter === null) return { text, prepared, converted: null };
     doc.convertDelimiter(delimiter);
     const converted = doc.currentText();
     // Delimiters are ASCII, so whatever encoded the text before encodes it now.
-    return { text: converted, prepared: { ...prepared, bytes: encodeText(converted, prepared.encoding, prepared.hasBom) } };
+    return {
+      text: converted,
+      prepared: { ...prepared, bytes: encodeText(converted, prepared.encoding, prepared.hasBom) },
+      converted: delimiter,
+    };
   }
 
   private async saveByDownload(
@@ -997,11 +1002,12 @@ class Workspace {
       name = result.value.trim();
       if (!(await this.keepWithoutExtension(name))) return false;
     }
-    ({ text, prepared } = this.matchDelimiter(doc, name, text, prepared));
+    let converted: string | null;
+    ({ text, prepared, converted } = this.matchDelimiter(doc, name, text, prepared));
     await host().exportCopy(name, prepared.bytes);
     const previousName = doc.name;
     doc.markSaved({ ...prepared, text, name });
-    this.notify('info', S.downloaded(name));
+    this.notify('info', converted ? S.downloadedConverted(name, S.delimiterNames[converted]) : S.downloaded(name));
     await this.adoptTypeFromName(doc, previousName);
     return true;
   }
@@ -1018,11 +1024,12 @@ class Workspace {
         await host().forgetSaveTarget?.(target.binding);
         return false;
       }
-      ({ text, prepared } = this.matchDelimiter(doc, target.name, text, prepared));
+      let converted: string | null;
+      ({ text, prepared, converted } = this.matchDelimiter(doc, target.name, text, prepared));
       const { modifiedMs } = await host().write(target.binding, prepared.bytes);
       const previousName = doc.name;
       doc.markSaved({ ...prepared, text, binding: target.binding, name: target.name, fileLastModified: modifiedMs });
-      this.notify('info', S.saved(target.name));
+      this.notify('info', converted ? S.savedConverted(target.name, S.delimiterNames[converted]) : S.saved(target.name));
       await this.adoptTypeFromName(doc, previousName);
       return true;
     } catch (error) {

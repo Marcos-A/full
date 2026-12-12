@@ -135,11 +135,18 @@ export function buildCommands(): Command[] {
     add('File', 'save-as', fileApi ? S.saveAs : S.downloadAs, () => void ws.save(doc, { as: true }), `${mod}${shift}S`);
     if (doc.dirty) add('File', 'revert', S.revert, () => ws.revert(doc));
     // The export code loads only when an export runs.
-    const exportAs = (format: 'html' | 'xlsx' | 'pdf') => () =>
+    const exportAs = (format: 'html' | 'xlsx' | 'pdf' | 'csv' | 'tsv' | 'psv') => () =>
       import('../export/run').then(({ runExport }) => runExport(doc, format, (kind, text) => ws.notify(kind, text)));
     if (doc.kind === 'markdown') add('File', 'export-html', S.exportHtml, exportAs('html'));
     if (doc.kind !== 'csv' && host().canPrint) add('File', 'export-pdf', S.exportPdf, exportAs('pdf'), `${mod}P`);
-    if (doc.kind === 'csv') add('File', 'export-xlsx', S.exportXlsx, exportAs('xlsx'));
+    if (doc.kind === 'csv') {
+      add('File', 'export-xlsx', S.exportXlsx, exportAs('xlsx'));
+      // A copy in each other plain-text table format: a semicolon CSV can still go out with commas.
+      const delimiter = doc.csv!.delimiter;
+      if (delimiter !== ',') add('File', 'export-csv', S.exportCsv, exportAs('csv'));
+      if (delimiter !== '\t') add('File', 'export-tsv', S.exportTsv, exportAs('tsv'));
+      if (delimiter !== '|') add('File', 'export-psv', S.exportPsv, exportAs('psv'));
+    }
     add('File', 'close', S.closeFile, () => void ws.closeDoc(doc), 'Alt+W');
     if (ws.tabStrip().length > 1) {
       add('File', 'next-tab', S.nextTab, () => ws.cycleTab(1));

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { detectLineEndings, fromEditorText, toEditorText } from '../../src/core/lineEndings';
 import { joinRenderedMarkdown, minimalChange, splitBlocks, splitFrontMatter } from '../../src/core/markdownParts';
 import { classifyImage, classifyLink } from '../../src/core/urls';
-import { delimiterForName, hasExtension, kindFromName } from '../../src/core/fileTypes';
+import { delimiterForName, delimiterForSaveAs, hasExtension, kindFromName } from '../../src/core/fileTypes';
+import { exportName } from '../../src/export/names';
 import { fuzzyScore } from '../../src/core/fuzzy';
 import { selectEvictions } from '../../src/recovery/store';
 import { pickLanguage, S, setLanguage } from '../../src/strings';
@@ -117,6 +118,35 @@ describe('file types', () => {
     ['a.tsv', '\t'], ['A.TSV', '\t'], ['a.tab', '\t'], ['a.psv', '|'], ['a.csv', null], ['a.txt', null], ['tsv', null],
   ])('%s promises the delimiter %j', (name, delimiter) => {
     expect(delimiterForName(name)).toBe(delimiter);
+  });
+
+  it.each([
+    // A new name of another table type converts, existing file or not.
+    ['a.csv', 'a.tsv', ',', false, '\t'],
+    ['a.csv', 'a.TAB', ';', false, '\t'],
+    ['a.csv', 'a.psv', ',', false, '|'],
+    ['a.tsv', 'a.csv', '\t', false, ','],
+    ['a.psv', 'a.csv', '|', false, ','],
+    ['a.tsv', 'a.psv', '\t', false, '|'],
+    ['untitled.csv', 'a.tsv', ',', true, '\t'],
+    // A .csv keeps commas or semicolons, and a .tab is a .tsv.
+    ['a.tsv', 'a.csv', ',', false, null],
+    ['a.csv', 'b.csv', ';', false, null],
+    ['a.tsv', 'a.tab', '\t', false, null],
+    // The same type never converts, so a .tsv set to commas stays that way, unless it was never saved.
+    ['a.tsv', 'b.tsv', ',', false, null],
+    ['untitled.tsv', 'b.tsv', ',', true, '\t'],
+    // Only table names convert.
+    ['a.csv', 'a.txt', ',', false, null],
+    ['a.csv', 'a', ',', false, null],
+  ])('%s saved as %s with %j becomes %j', (oldName, newName, current, isNew, expected) => {
+    expect(delimiterForSaveAs(oldName, newName, current, isNew)).toBe(expected);
+  });
+
+  it.each([
+    ['data.csv', 'tsv', 'data.tsv'], ['data.tsv', 'csv', 'data.csv'], ['data.psv', 'xlsx', 'data.xlsx'], ['untitled', 'psv', 'untitled.psv'],
+  ] as const)('%s exported as %s is %s', (name, format, expected) => {
+    expect(exportName(name, format)).toBe(expected);
   });
 
   it.each([
