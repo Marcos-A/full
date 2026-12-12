@@ -564,7 +564,7 @@ describe('converting the delimiter', () => {
 
 describe('sorting by a column', () => {
   const sorted = (values: string[], descending = false, delimiter = ',') =>
-    sortOrder(values, descending, delimiter, 'en').map((i) => values[i]);
+    sortOrder([values], descending, delimiter, 'en').map((i) => values[i]);
 
   it('puts numbers in numeric order, before text, with empty cells last', () => {
     expect(sorted(['10', 'b', '', '9', 'A', '-1.5'])).toEqual(['-1.5', '9', '10', 'A', 'b', '']);
@@ -583,16 +583,33 @@ describe('sorting by a column', () => {
   });
 
   it('keeps tied rows in their order', () => {
-    expect(sortOrder(['b', 'a', 'B', 'a'], false, ',', 'en')).toEqual([1, 3, 0, 2]);
+    expect(sortOrder([['b', 'a', 'B', 'a']], false, ',', 'en')).toEqual([1, 3, 0, 2]);
   });
 
   it('moves whole rows, keeps line endings in place, and undoes in one step', () => {
     const csv = model('name;n\r\nb;2\r\na;10\r\nc;1', ';');
     const values = csv.rows.slice(1).map((_, i) => csv.value(i + 1, 1)!);
-    expect(csv.reorderRows(1, sortOrder(values, false, ';', 'en'))).toBe(true);
+    expect(csv.reorderRows(1, sortOrder([values], false, ';', 'en'))).toBe(true);
     expect(csv.text()).toBe('name;n\r\nc;1\r\nb;2\r\na;10');
     csv.undo();
     expect(csv.text()).toBe('name;n\r\nb;2\r\na;10\r\nc;1');
     expect(csv.reorderRows(0, [0, 1, 2, 3])).toBe(false);
+  });
+
+  it('breaks ties with the next column, each read with its own type', () => {
+    const country = ['Spain', 'France', 'spain', 'France', 'Spain'];
+    const people = ['10', '9', '2', '', '1,5'];
+    const rows = (order: number[]) => order.map((i) => `${country[i]} ${people[i]}`);
+    expect(rows(sortOrder([country, people], false, ';', 'en'))).toEqual(['France 9', 'France ', 'Spain 1,5', 'spain 2', 'Spain 10']);
+    expect(rows(sortOrder([country, people], true, ';', 'en'))).toEqual(['Spain 10', 'spain 2', 'Spain 1,5', 'France 9', 'France ']);
+  });
+
+  it('sorts empty cells in the first column by the next one, still last', () => {
+    expect(sortOrder([['', 'b', '', 'a'], ['2', 'x', '1', 'y']], false, ',', 'en')).toEqual([3, 1, 2, 0]);
+  });
+
+  it('keeps rows that tie on every column in their order', () => {
+    expect(sortOrder([['a', 'a', 'a'], ['1', '1', '0']], false, ',', 'en')).toEqual([2, 0, 1]);
+    expect(sortOrder([], false, ',', 'en')).toEqual([]);
   });
 });

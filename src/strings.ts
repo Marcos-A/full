@@ -98,6 +98,8 @@ const en = {
   sortDescending: 'Sort by column, Z to A',
   sortColumnAscending: 'Sort A to Z',
   sortColumnDescending: 'Sort Z to A',
+  sortColumnsAscending: (names: string) => `Sort by columns ${names}, A to Z`,
+  sortColumnsDescending: (names: string) => `Sort by columns ${names}, Z to A`,
   switchToDark: 'Switch to dark theme',
   switchToLight: 'Switch to light theme',
   accentNames: { blue: 'blue', green: 'green', orange: 'orange', coral: 'coral', violet: 'violet' } as Record<string, string>,

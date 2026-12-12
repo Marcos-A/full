@@ -980,4 +980,27 @@ test.describe('sorting by a column', () => {
     await page.getByTestId('head-menu').getByRole('menuitem', { name: 'Sort Z to A' }).click();
     expect((await downloadSaved(page, true)).toString()).toBe('n;name\r\n2,5;d\r\n;c\r\n10;b\r\n9;"a"');
   });
+
+  const colHead = (page: Page, n: number) => page.getByTestId('col-head').nth(n);
+  const SEVERAL = 'g;n;x;name\r\nb;2;0;p\r\na;10;0;q\r\nb;1;0;r\r\na;9;0;s';
+
+  test('sorts by the selected columns left to right, in one undo step @cross', async ({ page }) => {
+    await open(page, { name: 'a.csv', bytes: SEVERAL });
+    await colHead(page, 0).click();
+    await colHead(page, 1).click({ modifiers: ['Shift'] });
+    await runCommand(page, 'Sort by columns A–B, A to Z');
+    expect((await downloadSaved(page, true)).toString()).toBe('g;n;x;name\r\na;9;0;s\r\na;10;0;q\r\nb;1;0;r\r\nb;2;0;p');
+    await page.getByTestId('grid').focus();
+    await page.keyboard.press('ControlOrMeta+Z');
+    expect((await downloadSaved(page, true)).toString()).toBe(SEVERAL);
+  });
+
+  test('sorts by separately picked columns from the column letter menu @cross', async ({ page }) => {
+    await open(page, { name: 'a.csv', bytes: SEVERAL });
+    await colHead(page, 3).click();
+    await colHead(page, 0).click({ modifiers: ['ControlOrMeta'] });
+    await colHead(page, 3).click({ button: 'right' });
+    await page.getByTestId('head-menu').getByRole('menuitem', { name: 'Sort by columns A, D, Z to A' }).click();
+    expect((await downloadSaved(page, true)).toString()).toBe('g;n;x;name\r\nb;1;0;r\r\nb;2;0;p\r\na;9;0;s\r\na;10;0;q');
+  });
 });

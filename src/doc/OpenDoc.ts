@@ -451,10 +451,11 @@ export class OpenDoc {
   }
 
   /**
-   * Sorts the rows by one column. A header row on screen stays where it is; with it off, the first
-   * row sorts with the rest. Returns whether the order changed.
+   * Sorts the rows by the given columns, the first deciding and each next one breaking ties, in one
+   * undo step. A header row on screen stays where it is; with it off, the first row sorts with the
+   * rest. Returns whether the order changed.
    */
-  async sortByColumn(column: number, descending: boolean, language?: string): Promise<boolean> {
+  async sortByColumns(columns: readonly number[], descending: boolean, language?: string): Promise<boolean> {
     if (this.kind !== 'csv' || this.csvMode !== 'grid') return false;
     const csv = this.csv!;
     const version = csv.contentVersion;
@@ -462,7 +463,8 @@ export class OpenDoc {
     // The table may have changed, or gone to raw view, while the sorting code loaded.
     if (this.closed || this.csvMode !== 'grid' || this.csv !== csv || csv.contentVersion !== version) return false;
     const start = this.headerRow ? 1 : 0;
-    const values = csv.rows.slice(start).map((_, i) => csv.value(start + i, column) ?? '');
+    const count = csv.rows.length - start;
+    const values = columns.map((column) => Array.from({ length: count }, (_, i) => csv.value(start + i, column) ?? ''));
     if (!csv.reorderRows(start, sortOrder(values, descending, csv.delimiter, language))) return false;
     this.gridEdited();
     return true;

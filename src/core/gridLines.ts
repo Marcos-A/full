@@ -4,6 +4,21 @@ export interface LineRange {
   to: number;
 }
 
+/** A column's letters, as its head shows them: A to Z, then AA. */
+export function columnName(index: number): string {
+  let name = '';
+  let n = index;
+  do {
+    name = String.fromCharCode(65 + (n % 26)) + name;
+    n = Math.floor(n / 26) - 1;
+  } while (n >= 0);
+  return name;
+}
+
+/** Runs of columns as "B, D–F". */
+export const describeColumns = (ranges: readonly LineRange[]): string =>
+  ranges.map((r) => (r.from === r.to ? columnName(r.from) : `${columnName(r.from)}–${columnName(r.to)}`)).join(', ');
+
 /** Sorted, with overlapping and touching ranges joined. */
 export function mergeRanges(ranges: readonly LineRange[]): LineRange[] {
   const sorted = ranges.map((r) => ({ from: Math.min(r.from, r.to), to: Math.max(r.from, r.to) })).sort((a, b) => a.from - b.from);

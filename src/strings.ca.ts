@@ -102,6 +102,8 @@ export const ca: Strings = {
   sortDescending: 'Ordena per columna, de la Z a la A',
   sortColumnAscending: 'Ordena de la A a la Z',
   sortColumnDescending: 'Ordena de la Z a la A',
+  sortColumnsAscending: (names) => `Ordena per columnes ${names}, de la A a la Z`,
+  sortColumnsDescending: (names) => `Ordena per columnes ${names}, de la Z a la A`,
   switchToDark: 'Canvia al tema fosc',
   switchToLight: 'Canvia al tema clar',
   accentNames: { blue: 'blau', green: 'verd', orange: 'taronja', coral: 'corall', violet: 'violeta' },

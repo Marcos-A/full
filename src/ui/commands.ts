@@ -1,4 +1,5 @@
 import { Delimiter, DELIMITERS } from '../core/csv';
+import { describeColumns, expandRanges, mergeRanges } from '../core/gridLines';
 import { ENCODING_LABELS, ENCODINGS } from '../core/encoding';
 import { host } from '../platform/host';
 import { FORMAT_ACTIONS, formatShortcut } from '../doc/markdownFormat';
@@ -258,8 +259,16 @@ export function buildCommands(): Command[] {
         add('Table', 'columns-right', S.moveColumnsRight, () => grid.moveColumns(1));
         add('Table', 'fit-rows', S.fitRows, () => grid.fitRows());
         add('Table', 'fit-columns', S.fitColumns, () => grid.fitColumns());
-        add('Table', 'sort-ascending', S.sortAscending, () => void doc.sortByColumn(grid.activeCell().col, false));
-        add('Table', 'sort-descending', S.sortDescending, () => void doc.sortByColumn(grid.activeCell().col, true));
+        // Several selected columns sort together, left to right: the first decides, the next break ties.
+        const ranges = mergeRanges(grid.selectedColumns());
+        const columns = expandRanges(ranges);
+        const several = columns.length > 1;
+        add('Table', 'sort-ascending', several ? S.sortColumnsAscending(describeColumns(ranges)) : S.sortAscending, () =>
+          void doc.sortByColumns(several ? columns : [grid.activeCell().col], false),
+        );
+        add('Table', 'sort-descending', several ? S.sortColumnsDescending(describeColumns(ranges)) : S.sortDescending, () =>
+          void doc.sortByColumns(several ? columns : [grid.activeCell().col], true),
+        );
       }
       for (const delimiter of DELIMITERS) {
         const name = S.delimiterNames[delimiter];

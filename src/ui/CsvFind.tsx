@@ -1,19 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MatchList, replaceInValue, searchTable, type FindOptions, type SearchRun } from '../core/csvSearch';
-import { mergeRanges, type LineRange } from '../core/gridLines';
+import { describeColumns, mergeRanges, type LineRange } from '../core/gridLines';
 import type { OpenDoc } from '../doc/OpenDoc';
 import { ws } from '../doc/workspace';
 import { S } from '../strings';
-import { columnName } from './CsvGrid';
 import './csvFind.css';
 
 interface Cell {
   row: number;
   col: number;
 }
-
-const describeColumns = (ranges: readonly LineRange[]) =>
-  ranges.map((r) => (r.from === r.to ? columnName(r.from) : `${columnName(r.from)}–${columnName(r.to)}`)).join(', ');
 
 /**
  * Find and replace for the table, above the grid. It searches the model, in slices that give way

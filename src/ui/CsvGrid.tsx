@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { fillSelection, parseTsv, toHtmlTable, toTsv } from '../core/clipboardTable';
 import { CsvModel, DEFAULT_COLUMN_WIDTH as DEFAULT_COLUMN } from '../core/csvModel';
 import { CellRect, distinctRects, inRect, joinRects, rectSpan, withoutCell, withoutWholeLine } from '../core/cellRanges';
-import { containsLine, countLines, expandRanges, LineRange, mergeRanges, RowLayout, withoutLine } from '../core/gridLines';
+import { columnName, containsLine, countLines, describeColumns, expandRanges, LineRange, mergeRanges, RowLayout, withoutLine } from '../core/gridLines';
 import { OpenDoc } from '../doc/OpenDoc';
 import { ws } from '../doc/workspace';
 import { S } from '../strings';
@@ -34,16 +34,6 @@ interface Editing {
   initial: string;
   /** Started by typing: arrow keys commit and move, like a spreadsheet. */
   quick: boolean;
-}
-
-export function columnName(index: number): string {
-  let name = '';
-  let n = index;
-  do {
-    name = String.fromCharCode(65 + (n % 26)) + name;
-    n = Math.floor(n / 26) - 1;
-  } while (n >= 0);
-  return name;
 }
 
 function measureColumns(csv: CsvModel): number[] {
@@ -1186,6 +1176,9 @@ export function CsvGrid({ doc }: { doc: OpenDoc }) {
   };
 
   const menuLines = menu ? expandRanges(actingLines(menu.axis)) : [];
+  /** The columns a sort from the menu goes by, left to right. */
+  const sortRanges = menu?.axis === 'column' ? mergeRanges(actingLines('column')) : [];
+  const sortColumns = expandRanges(sortRanges);
   const menuCount = menu ? countLines(actingLines(menu.axis)) : 0;
   const menuSizes = menu ? new Set(menuLines.map((line) => Math.round(menu.axis === 'row' ? rowHeight(line) : columnWidth(line)))) : null;
   /** Blank when the selected lines differ, as in Excel. */
@@ -1375,11 +1368,11 @@ export function CsvGrid({ doc }: { doc: OpenDoc }) {
             <button role="menuitem" onClick={() => closeMenuThen(() => insertColumn('left'))}>{S.insertColumnsLeft(menuCount)}</button>
             <button role="menuitem" onClick={() => closeMenuThen(() => insertColumn('right'))}>{S.insertColumnsRight(menuCount)}</button>
             <button role="menuitem" className="separated" onClick={() => closeMenuThen(deleteColumns)}>{S.deleteColumnCount(menuCount)}</button>
-            <button role="menuitem" className="separated" onClick={() => closeMenuThen(() => void doc.sortByColumn(menu.index, false))}>
-              {S.sortColumnAscending}
+            <button role="menuitem" className="separated" onClick={() => closeMenuThen(() => void doc.sortByColumns(sortColumns, false))}>
+              {sortColumns.length > 1 ? S.sortColumnsAscending(describeColumns(sortRanges)) : S.sortColumnAscending}
             </button>
-            <button role="menuitem" onClick={() => closeMenuThen(() => void doc.sortByColumn(menu.index, true))}>
-              {S.sortColumnDescending}
+            <button role="menuitem" onClick={() => closeMenuThen(() => void doc.sortByColumns(sortColumns, true))}>
+              {sortColumns.length > 1 ? S.sortColumnsDescending(describeColumns(sortRanges)) : S.sortColumnDescending}
             </button>
           </>
         )}
