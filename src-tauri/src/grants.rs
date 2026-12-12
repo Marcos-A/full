@@ -896,13 +896,15 @@ mod tests {
             ("notes.md", "notes.md", "md"),
             ("TABLE.CSV", "TABLE.CSV", "csv"),
             ("a.markdown", "a.markdown", "markdown"),
+            ("Data.TSV", "Data.TSV", "tsv"),
+            ("prices.psv", "prices.psv", "psv"),
             ("../../.ssh/notes.txt", "notes.txt", "txt"),
             ("/etc/notes.csv", "notes.csv", "csv"),
         ] {
             let (found, extensions) = save_panel_defaults(suggested);
             assert_eq!(found, name);
             assert_eq!(extensions[0], first);
-            assert_eq!(extensions.len(), 4);
+            assert_eq!(extensions.len(), EXTENSIONS.len());
         }
     }
 
